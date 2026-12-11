@@ -17,6 +17,8 @@ namespace YTPD.Properties
         public frmCookies()
         {
             InitializeComponent();
+            Theme.Apply(this);
+            foreach (var heading in new[] { label2, label3, label4, label5, label6 }) heading.Font = Theme.Strong;
         }
 
         private void pictureBox1_Click(object sender, EventArgs e)
