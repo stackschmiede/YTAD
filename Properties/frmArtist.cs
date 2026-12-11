@@ -23,6 +23,10 @@ namespace YTPD.Properties
         public frmArtist(string artisturl)
         {
             InitializeComponent();
+            Theme.Apply(this);
+            lblArtist.Font = Theme.Title;
+            label1.ForeColor = Theme.Colors.TextMuted;
+            Select.Width = Theme.Px(this, 64);
             url = artisturl;
         }
 

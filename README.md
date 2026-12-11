@@ -13,6 +13,7 @@
 * yt-dlp is no longer updated while a download is running, which could break that download
 * "DL %" only shows 100 when the song is also converted to MP3
 * The first error is no longer missing in `error.log`, and the log no longer fills up with the same message every second
+* A new look that follows the light or dark mode of Windows (and high contrast). The list shows a progress bar and a status for every song: Queued, Downloading, Converting, Tagging, Done or Failed. All buttons can be reached with the keyboard and show where the focus is
 
 ## About
 

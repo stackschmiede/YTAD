@@ -41,6 +41,7 @@ namespace YTPD
         public Form1()
         {
             InitializeComponent();
+            InitTheme();
         }
 
         private void Form1_Load(object sender, EventArgs e)
@@ -143,9 +144,7 @@ namespace YTPD
                         Directory.CreateDirectory(txt_Dir.Text + "\\" + GetValidFilename(artist) + "\\" + GetValidFilename(album));
                     }
 
-                    // highlight the row being used
-                    dgv_downloads.Rows[row.Index].DefaultCellStyle.BackColor = Color.SteelBlue;
-                    dgv_downloads.Rows[row.Index].DefaultCellStyle.ForeColor = Color.Azure;
+                    // show the row being used (its color comes from the state, see Form1.Ui.cs)
                     dgv_downloads.FirstDisplayedScrollingRowIndex = row.Index;
 
                     // get the manifest information
@@ -165,8 +164,6 @@ namespace YTPD
                         if (System.IO.File.Exists(fullpath))
                         {
                             row.Cells["DL"].Value = "100";
-                            dgv_downloads.Rows[row.Index].DefaultCellStyle.BackColor = Color.Azure;
-                            dgv_downloads.Rows[row.Index].DefaultCellStyle.ForeColor = Color.Black;
                             break;
                         }
 
@@ -255,16 +252,12 @@ namespace YTPD
                     if (process2.ExitCode == 0)
                     {
                         row.Cells["DL"].Value = "100";
-                        dgv_downloads.Rows[row.Index].DefaultCellStyle.BackColor = Color.Azure;
-                        dgv_downloads.Rows[row.Index].DefaultCellStyle.ForeColor = Color.Black;
                     }
                     else
                     {
                         // 100 + not converted = failed. Anything between 0 and 100 counts as running and would block the queue
                         row.Cells["DL"].Value = "100";
                         row.Cells["Converted"].Value = "No";
-                        dgv_downloads.Rows[row.Index].DefaultCellStyle.BackColor = Color.DarkRed;
-                        dgv_downloads.Rows[row.Index].DefaultCellStyle.ForeColor = Color.White;
                         WriteError(allOutput + "\n" + errorBuilder);
                         if (errorBuilder.Contains("cookies"))
                         {
@@ -295,8 +288,6 @@ namespace YTPD
                         // things broke here
                         WriteError(ex.ToString());
                         row.Cells["DL"].Value = "100";
-                        dgv_downloads.Rows[row.Index].DefaultCellStyle.BackColor = Color.DarkRed;
-                        dgv_downloads.Rows[row.Index].DefaultCellStyle.ForeColor = Color.White;
 
                     }
                     //finally
@@ -939,8 +930,8 @@ namespace YTPD
                 }
             }
 
-            lbl_status.Text = "Not Started: " + NotStarted.ToString() + "  ¤  Downloaded: " + Downloaded.ToString() + "  ¤  Failed: " + Failed.ToString() + "  ¤  Completed: " + Completed.ToString();
-            if (retryQueue.Count > 0) lbl_status.Text += "  ¤  Next retry: " + retryAt.ToString("HH:mm:ss");
+            lbl_status.Text = "Not Started: " + NotStarted.ToString() + " · Downloaded: " + Downloaded.ToString() + " · Failed: " + Failed.ToString() + " · Completed: " + Completed.ToString();
+            if (retryQueue.Count > 0) lbl_status.Text += " · Next retry: " + retryAt.ToString("HH:mm:ss");
         }
 
         private void saveTableToolStripMenuItem_Click(object sender, EventArgs e)
