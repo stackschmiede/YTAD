@@ -4,7 +4,7 @@
 >
 > **Download:** [newest release of this fork](https://github.com/stackschmiede/YTAD/releases/latest), a ZIP with the app and yt-dlp. Unzip it into a folder of its own where you can write (not into "Program Files") and start `YTPD.exe`. You need Windows 10 or 11 (64-bit) and [ffmpeg](https://ffmpeg.org/) in the PATH. Windows SmartScreen may warn because the app is not signed: click "More info", then "Run anyway".
 >
-> The download links further below lead to the original version, which does not contain the changes listed here. The newest state between releases: open [Actions → Build](https://github.com/stackschmiede/YTAD/actions/workflows/build.yml?query=branch%3Amain), click the newest run and download "YTAD" under "Artifacts" (you need to be logged in to GitHub). Or build the app yourself: on Windows with the .NET SDK installed, `dotnet build YTPD.csproj -c Release` is enough. Visual Studio is not needed.
+> The download links further below lead to the original version, which does not contain the changes listed here. The newest state between releases: open [Actions → Build](https://github.com/stackschmiede/YTAD/actions/workflows/build.yml?query=branch%3Amain), click the newest run and download "YTAD" under "Artifacts" (you need to be logged in to GitHub, and the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) must be installed). Or build the app yourself: on Windows with the .NET 10 SDK installed, `dotnet build YTPD.csproj -c Release` is enough. Visual Studio is not needed.
 
 ### What's different in this fork
 
@@ -18,6 +18,7 @@
 * In the "+ Artist" window, an album that you uncheck and check again is no longer skipped, and "Process" with no album selected no longer crashes
 * The cookie file can be in any folder and have spaces in its name. Before, it was only found next to the app, and a name with a space broke the download
 * A new look that follows the light or dark mode of Windows (and high contrast). The list shows a progress bar and a status for every song: Queued, Downloading, Converting, Tagging, Done or Failed. All buttons can be reached with the keyboard and show where the focus is
+* Runs on .NET 10 instead of .NET 8, which gets no more security updates since November 2026. The release ZIP already contains it
 
 ## About
 
