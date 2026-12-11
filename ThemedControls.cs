@@ -167,6 +167,7 @@ namespace YTPD
         }
 
         // the inner TextBox is what screen readers see
+        [DefaultValue("")]
         [AllowNull]
         public new string AccessibleName
         {
@@ -226,6 +227,7 @@ namespace YTPD
         private sealed class HintTextBox : TextBox
         {
             private const int WM_PAINT = 0x000F;
+            [DefaultValue("")]
             public string Hint { get; set; } = "";
 
             protected override void WndProc(ref Message m)
