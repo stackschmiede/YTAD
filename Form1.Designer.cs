@@ -80,9 +80,9 @@
             //
             // label1
             //
-            label1.Location = new Point(16, 16);
+            label1.Location = new Point(12, 12);
             label1.Name = "label1";
-            label1.Size = new Size(56, 32);
+            label1.Size = new Size(56, 28);
             label1.TabIndex = 0;
             label1.Text = "URL";
             label1.TextAlign = ContentAlignment.MiddleLeft;
@@ -91,10 +91,10 @@
             //
             txt_URL.AccessibleName = "URL";
             txt_URL.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
-            txt_URL.Location = new Point(80, 16);
+            txt_URL.Location = new Point(76, 12);
             txt_URL.Name = "txt_URL";
             txt_URL.PlaceholderText = "Paste a YouTube Music album or artist URL";
-            txt_URL.Size = new Size(504, 32);
+            txt_URL.Size = new Size(522, 28);
             txt_URL.TabIndex = 1;
             txt_URL.TextChanged += txt_URL_TextChanged;
             //
@@ -102,9 +102,9 @@
             //
             btn_GetAlbum.Anchor = AnchorStyles.Top | AnchorStyles.Right;
             btn_GetAlbum.Kind = ButtonKind.Accent;
-            btn_GetAlbum.Location = new Point(592, 16);
+            btn_GetAlbum.Location = new Point(604,12);
             btn_GetAlbum.Name = "btn_GetAlbum";
-            btn_GetAlbum.Size = new Size(112, 32);
+            btn_GetAlbum.Size = new Size(112, 28);
             btn_GetAlbum.TabIndex = 2;
             btn_GetAlbum.Text = "+ Album";
             btn_GetAlbum.Click += button1_Click;
@@ -112,9 +112,9 @@
             // btn_GetArtist
             //
             btn_GetArtist.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-            btn_GetArtist.Location = new Point(712, 16);
+            btn_GetArtist.Location = new Point(722,12);
             btn_GetArtist.Name = "btn_GetArtist";
-            btn_GetArtist.Size = new Size(112, 32);
+            btn_GetArtist.Size = new Size(112, 28);
             btn_GetArtist.TabIndex = 3;
             btn_GetArtist.Text = "+ Artist";
             btn_GetArtist.Click += button3_Click_2;
@@ -123,19 +123,19 @@
             //
             btn_URLHelp.AccessibleName = "Help: URL";
             btn_URLHelp.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-            btn_URLHelp.Location = new Point(832, 16);
+            btn_URLHelp.Location = new Point(840, 12);
             btn_URLHelp.Name = "btn_URLHelp";
             btn_URLHelp.Round = true;
-            btn_URLHelp.Size = new Size(32, 32);
+            btn_URLHelp.Size = new Size(28, 28);
             btn_URLHelp.TabIndex = 4;
             btn_URLHelp.Text = "?";
             btn_URLHelp.Click += label4_Click;
             //
             // label2
             //
-            label2.Location = new Point(16, 56);
+            label2.Location = new Point(12, 46);
             label2.Name = "label2";
-            label2.Size = new Size(56, 32);
+            label2.Size = new Size(56, 28);
             label2.TabIndex = 5;
             label2.Text = "Folder";
             label2.TextAlign = ContentAlignment.MiddleLeft;
@@ -144,28 +144,28 @@
             //
             txt_Dir.AccessibleName = "Download folder";
             txt_Dir.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
-            txt_Dir.Location = new Point(80, 56);
+            txt_Dir.Location = new Point(76, 46);
             txt_Dir.Name = "txt_Dir";
             txt_Dir.PlaceholderText = "Choose a download folder";
             txt_Dir.ReadOnly = true;
-            txt_Dir.Size = new Size(504, 32);
+            txt_Dir.Size = new Size(522, 28);
             txt_Dir.TabIndex = 6;
             //
             // button2
             //
             button2.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-            button2.Location = new Point(592, 56);
+            button2.Location = new Point(604,46);
             button2.Name = "button2";
-            button2.Size = new Size(112, 32);
+            button2.Size = new Size(112, 28);
             button2.TabIndex = 7;
             button2.Text = "Browse";
             button2.Click += button2_Click;
             //
             // label3
             //
-            label3.Location = new Point(16, 96);
+            label3.Location = new Point(12, 80);
             label3.Name = "label3";
-            label3.Size = new Size(56, 32);
+            label3.Size = new Size(56, 28);
             label3.TabIndex = 8;
             label3.Text = "Cookies";
             label3.TextAlign = ContentAlignment.MiddleLeft;
@@ -174,19 +174,19 @@
             //
             txt_Cookies.AccessibleName = "Cookie file";
             txt_Cookies.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
-            txt_Cookies.Location = new Point(80, 96);
+            txt_Cookies.Location = new Point(76, 80);
             txt_Cookies.Name = "txt_Cookies";
             txt_Cookies.PlaceholderText = "No cookie file selected";
             txt_Cookies.ReadOnly = true;
-            txt_Cookies.Size = new Size(504, 32);
+            txt_Cookies.Size = new Size(522, 28);
             txt_Cookies.TabIndex = 9;
             //
             // button1
             //
             button1.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-            button1.Location = new Point(592, 96);
+            button1.Location = new Point(604,80);
             button1.Name = "button1";
-            button1.Size = new Size(112, 32);
+            button1.Size = new Size(112, 28);
             button1.TabIndex = 10;
             button1.Text = "Browse";
             button1.Click += button1_Click_1;
@@ -194,9 +194,9 @@
             // chk_Cookies
             //
             chk_Cookies.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-            chk_Cookies.Location = new Point(712, 96);
+            chk_Cookies.Location = new Point(722,80);
             chk_Cookies.Name = "chk_Cookies";
-            chk_Cookies.Size = new Size(112, 32);
+            chk_Cookies.Size = new Size(112, 28);
             chk_Cookies.TabIndex = 11;
             chk_Cookies.Text = "Use Cookies";
             chk_Cookies.CheckedChanged += chk_Cookies_CheckedChanged;
@@ -205,10 +205,10 @@
             //
             btn_CookieHelp.AccessibleName = "Help: cookies";
             btn_CookieHelp.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-            btn_CookieHelp.Location = new Point(832, 96);
+            btn_CookieHelp.Location = new Point(840, 80);
             btn_CookieHelp.Name = "btn_CookieHelp";
             btn_CookieHelp.Round = true;
-            btn_CookieHelp.Size = new Size(32, 32);
+            btn_CookieHelp.Size = new Size(28, 28);
             btn_CookieHelp.TabIndex = 12;
             btn_CookieHelp.Text = "?";
             btn_CookieHelp.Click += lbl_CookieHelp_Click;
@@ -217,9 +217,9 @@
             //
             card_downloads.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
             card_downloads.Controls.Add(dgv_downloads);
-            card_downloads.Location = new Point(16, 144);
+            card_downloads.Location = new Point(12, 118);
             card_downloads.Name = "card_downloads";
-            card_downloads.Size = new Size(848, 312);
+            card_downloads.Size = new Size(856, 352);
             card_downloads.TabIndex = 13;
             //
             // dgv_downloads
@@ -230,7 +230,7 @@
             dgv_downloads.EmptyText = "No songs yet. Paste a YouTube Music album or artist URL above, then click \"+ Album\" or \"+ Artist\".";
             dgv_downloads.Location = new Point(0, 0);
             dgv_downloads.Name = "dgv_downloads";
-            dgv_downloads.Size = new Size(848, 312);
+            dgv_downloads.Size = new Size(856, 352);
             dgv_downloads.TabIndex = 0;
             dgv_downloads.CellClick += dgv_downloads_CellClick;
             dgv_downloads.CellDoubleClick += dgv_downloads_CellDoubleClick;
@@ -315,9 +315,9 @@
             // btn_Pause
             //
             btn_Pause.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
-            btn_Pause.Location = new Point(760, 472);
+            btn_Pause.Location = new Point(764, 480);
             btn_Pause.Name = "btn_Pause";
-            btn_Pause.Size = new Size(104, 32);
+            btn_Pause.Size = new Size(104, 28);
             btn_Pause.TabIndex = 14;
             btn_Pause.Text = "Pause";
             btn_Pause.Visible = false;
@@ -327,9 +327,9 @@
             //
             btn_Resume.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
             btn_Resume.Kind = ButtonKind.Accent;
-            btn_Resume.Location = new Point(760, 472);
+            btn_Resume.Location = new Point(764, 480);
             btn_Resume.Name = "btn_Resume";
-            btn_Resume.Size = new Size(104, 32);
+            btn_Resume.Size = new Size(104, 28);
             btn_Resume.TabIndex = 15;
             btn_Resume.Text = "Resume";
             btn_Resume.Click += btn_Resume_Click;
@@ -410,9 +410,9 @@
             //
             lbl_status.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
             lbl_status.AutoEllipsis = true;
-            lbl_status.Location = new Point(16, 472);
+            lbl_status.Location = new Point(12, 480);
             lbl_status.Name = "lbl_status";
-            lbl_status.Size = new Size(732, 32);
+            lbl_status.Size = new Size(740, 28);
             lbl_status.TabIndex = 16;
             lbl_status.TextAlign = ContentAlignment.MiddleLeft;
             //
@@ -428,7 +428,7 @@
             webView21.AllowExternalDrop = true;
             webView21.CreationProperties = null;
             webView21.DefaultBackgroundColor = Color.White;
-            webView21.Location = new Point(845, 475);
+            webView21.Location = new Point(849, 479);
             webView21.Name = "webView21";
             webView21.Size = new Size(19, 29);
             webView21.TabIndex = 17;
