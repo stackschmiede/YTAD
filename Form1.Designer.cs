@@ -51,6 +51,7 @@
             timer_convert = new System.Windows.Forms.Timer(components);
             btn_Pause = new ThemedButton();
             btn_Resume = new ThemedButton();
+            btn_ClearFinished = new ThemedButton();
             contextMenuStrip1 = new ContextMenuStrip(components);
             menu_cleardata = new ToolStripMenuItem();
             openDataFileToolStripMenuItem = new ToolStripMenuItem();
@@ -318,7 +319,7 @@
             btn_Pause.Location = new Point(764, 480);
             btn_Pause.Name = "btn_Pause";
             btn_Pause.Size = new Size(104, 28);
-            btn_Pause.TabIndex = 14;
+            btn_Pause.TabIndex = 15;
             btn_Pause.Text = "Pause";
             btn_Pause.Visible = false;
             btn_Pause.Click += btn_Pause_Click;
@@ -330,9 +331,18 @@
             btn_Resume.Location = new Point(764, 480);
             btn_Resume.Name = "btn_Resume";
             btn_Resume.Size = new Size(104, 28);
-            btn_Resume.TabIndex = 15;
+            btn_Resume.TabIndex = 16;
             btn_Resume.Text = "Resume";
             btn_Resume.Click += btn_Resume_Click;
+            //
+            // btn_ClearFinished
+            //
+            btn_ClearFinished.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
+            btn_ClearFinished.Location = new Point(646, 480);
+            btn_ClearFinished.Name = "btn_ClearFinished";
+            btn_ClearFinished.Size = new Size(112, 28);
+            btn_ClearFinished.TabIndex = 14;
+            btn_ClearFinished.Text = "Clear finished";
             //
             // contextMenuStrip1
             //
@@ -412,8 +422,8 @@
             lbl_status.AutoEllipsis = true;
             lbl_status.Location = new Point(12, 480);
             lbl_status.Name = "lbl_status";
-            lbl_status.Size = new Size(740, 28);
-            lbl_status.TabIndex = 16;
+            lbl_status.Size = new Size(622, 28);
+            lbl_status.TabIndex = 17;
             lbl_status.TextAlign = ContentAlignment.MiddleLeft;
             //
             // timer_count
@@ -431,7 +441,7 @@
             webView21.Location = new Point(849, 479);
             webView21.Name = "webView21";
             webView21.Size = new Size(19, 29);
-            webView21.TabIndex = 17;
+            webView21.TabIndex = 18;
             webView21.Visible = false;
             webView21.ZoomFactor = 1D;
             webView21.NavigationCompleted += webView21_NavigationCompleted;
@@ -453,6 +463,7 @@
             Controls.Add(lbl_status);
             Controls.Add(btn_Resume);
             Controls.Add(btn_Pause);
+            Controls.Add(btn_ClearFinished);
             Controls.Add(button2);
             Controls.Add(txt_Dir);
             Controls.Add(label2);
@@ -488,6 +499,7 @@
         private System.Windows.Forms.Timer timer_convert;
         private ThemedButton btn_Pause;
         private ThemedButton btn_Resume;
+        private ThemedButton btn_ClearFinished;
         private ContextMenuStrip contextMenuStrip1;
         private ToolStripMenuItem menu_cleardata;
         private ToolStripMenuItem openDataFileToolStripMenuItem;

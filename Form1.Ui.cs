@@ -22,6 +22,7 @@ namespace YTPD
             var tip = Theme.CreateToolTip(components);
             tip.SetToolTip(btn_URLHelp, "What to paste here");
             tip.SetToolTip(btn_CookieHelp, "How to get a cookie file");
+            tip.SetToolTip(btn_ClearFinished, "Remove finished songs from the list. The files stay in the folder.");
 
             // fixed widths for the drawn columns, everything else as before
             DL.Width = Theme.Px(this, 140);
