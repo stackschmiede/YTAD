@@ -1,5 +1,21 @@
 # YouTube Album Downloader (YTAD)
 
+> **This is a fork of [rkrehn/YTAD](https://github.com/rkrehn/YTAD)** with fixes and additions that are not part of the original yet. Most of them are also offered to the original project as [pull requests](https://github.com/rkrehn/YTAD/pulls).
+>
+> There is no release of this fork yet. The download links below lead to the original version, which does not contain the changes listed here. To get them, you have to build the app from source.
+
+### What's different in this fork
+
+* A failed song no longer stops the list. The other songs are downloaded first, then the failed ones are tried again (at most twice, with a pause in between)
+* A message at the end tells you that everything is finished, or which songs failed
+* The window can be resized and maximized
+* The download progress is read correctly on Windows with a decimal comma. Before, it could crash the app or show wrong numbers
+* yt-dlp is no longer updated while a download is running, which could break that download
+* "DL %" only shows 100 when the song is also converted to MP3
+* The first error is no longer missing in `error.log`, and the log no longer fills up with the same message every second
+
+## About
+
 The software seamlessly downloads full albums from any YouTube Music playlist in the highest available MP3 format.
 
 Simply copy and paste the artist link or the album link from YouTube Music into YTAD. With one click, it finds the best audio sources from the related YouTube video and stitches together the full album. It's perfect for use with [Plex Music](https://www.plex.tv/plexamp/). 
