@@ -41,6 +41,11 @@ namespace YTPD.Properties
             using var client = new HttpClient();
             client.DefaultRequestHeaders.Add("User-Agent",
                 "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:109.0) Gecko/20100101 Firefox/119.0");
+            // in the EU YouTube redirects to its cookie consent page (no album data) - yt-dlp sets the same cookie
+            client.DefaultRequestHeaders.Add("Cookie", "SOCS=CAI");
+            // the parser matches English section titles ("Albums") - without this YouTube answers
+            // in the local language (e.g. "Alben") and the albums section is skipped
+            client.DefaultRequestHeaders.Add("Accept-Language", "en-US,en;q=0.9");
 
             // Explicitly handle encoding
             var response = await client.GetAsync(url);
