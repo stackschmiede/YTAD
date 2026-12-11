@@ -23,6 +23,7 @@ jobs:
       run:
         shell: bash
     outputs:
+      commit: ${{ steps.version.outputs.commit }}
       ytdlp: ${{ steps.ytdlp.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -39,7 +40,8 @@ jobs:
           REF_TYPE: ${{ github.ref_type }}
           REF_NAME: ${{ github.ref_name }}
         run: |
-          if [[ "$REF_TYPE" == tag ]]; then
+          # only a pushed tag is a release; started by hand (even on a tag) it is a test run
+          if [[ "$GITHUB_EVENT_NAME" == push && "$REF_TYPE" == tag ]]; then
             version="$REF_NAME"
             if [[ ! "$version" =~ ^[0-9]+\.[0-9]+-fork\.[0-9]+$ ]]; then
               echo "::error::Tag must look like 3.0-fork.1"
@@ -50,12 +52,14 @@ jobs:
           fi
           echo "VERSION=$version" >> "$GITHUB_ENV"
           echo "ZIPNAME=YTAD-$version-win-x64" >> "$GITHUB_ENV"
+          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
       - name: Publish app
         run: |
           dotnet publish YTPD.csproj -c Release -r win-x64 --self-contained -nologo -o publish \
             -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true \
-            -p:EnableCompressionInSingleFile=true "-p:InformationalVersion=$VERSION"
+            -p:EnableCompressionInSingleFile=true -p:ContinuousIntegrationBuild=true \
+            "-p:InformationalVersion=$VERSION"
 
       # Newest official yt-dlp release, checked against the SHA2-256SUMS of the same release
       - name: Get yt-dlp
@@ -91,6 +95,7 @@ jobs:
           mkdir -p stage dist
           find publish -maxdepth 1 -type f ! -name '*.pdb' ! -name '*.xml' -exec cp -t stage {} +
           test -f stage/YTPD.exe
+          test -f stage/YTPD.dll.config
           cp ytdlp/yt-dlp.exe stage/
           cp LICENSE.txt stage/
           url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
@@ -152,6 +157,9 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: write
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -164,9 +172,17 @@ jobs:
           GH_REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
           YTDLP: ${{ needs.build.outputs.ytdlp }}
+          COMMIT: ${{ needs.build.outputs.commit }}
         run: |
-          if [[ ! "$TAG" =~ ^[0-9]+\.[0-9]+-fork\.[0-9]+$ ]] || [[ ! "$YTDLP" =~ ^[0-9]{4}\.[0-9]{2}\.[0-9]{2}(\.[0-9]+)?$ ]]; then
-            echo "::error::Unexpected tag or yt-dlp version"
+          if [[ ! "$TAG" =~ ^[0-9]+\.[0-9]+-fork\.[0-9]+$ ]] || [[ ! "$YTDLP" =~ ^[0-9]{4}\.[0-9]{2}\.[0-9]{2}(\.[0-9]+)?$ ]] \
+            || [[ ! "$COMMIT" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Unexpected tag, yt-dlp version or commit"
+            exit 1
+          fi
+          # the tag must still point to the commit the ZIP was built from
+          now=$(gh api "repos/$GH_REPO/commits/refs/tags/$TAG" --jq .sha)
+          if [[ "$now" != "$COMMIT" ]]; then
+            echo "::error::The tag was moved after the build"
             exit 1
           fi
           zip="YTAD-$TAG-win-x64.zip"
@@ -175,6 +191,10 @@ jobs:
             exit 1
           fi
           sha=$(sha256sum "dist/$zip" | cut -d' ' -f1)
+          if [[ ! "$sha" =~ ^[0-9a-f]{64}$ ]]; then
+            echo "::error::No checksum"
+            exit 1
+          fi
           url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
           notes=$(cat <<'EOF'
           Portable version of this fork for Windows 10/11 (64-bit): unzip and start `YTPD.exe`. No installer, .NET is included.
