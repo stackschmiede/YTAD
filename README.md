@@ -16,6 +16,7 @@
 * "DL %" only shows 100 when the song is also converted to MP3
 * The first error is no longer missing in `error.log`, and the log no longer fills up with the same message every second
 * In the "+ Artist" window, an album that you uncheck and check again is no longer skipped, and "Process" with no album selected no longer crashes
+* An age-restricted song no longer pauses the whole list when you don't use cookies. It is marked as failed, the other songs go on, and the message at the end tells you that it needs the cookies of a signed-in account
 * "+ Artist" also works in the EU and in countries where YouTube is not in English. Before, YouTube answered with its cookie consent page or in the local language, and the list stayed empty or showed only the albums of the top songs
 * The cookie file can be in any folder and have spaces in its name. Before, it was only found next to the app, and a name with a space broke the download
 * A new look that follows the light or dark mode of Windows (and high contrast). The list shows a progress bar and a status for every song: Queued, Downloading, Converting, Tagging, Done or Failed. All buttons can be reached with the keyboard and show where the focus is
