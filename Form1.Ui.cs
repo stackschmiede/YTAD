@@ -21,7 +21,8 @@ namespace YTPD
 
             var tip = Theme.CreateToolTip(components);
             tip.SetToolTip(btn_URLHelp, "What to paste here");
-            tip.SetToolTip(btn_CookieHelp, "How to get a cookie file");
+            tip.SetToolTip(btn_CookieHelp, "How cookies work");
+            tip.SetToolTip(btn_ForgetCookies, "Forget the cookie file. Without one, \"Use Cookies\" takes the YouTube login of your browser.");
             tip.SetToolTip(btn_ClearFinished, "Remove finished songs from the list. The files stay in the folder.");
 
             // fixed widths for the drawn columns, everything else as before

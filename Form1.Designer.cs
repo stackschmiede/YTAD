@@ -72,6 +72,7 @@
             button1 = new ThemedButton();
             chk_Cookies = new ThemedCheckBox();
             btn_CookieHelp = new ThemedButton();
+            btn_ForgetCookies = new ThemedButton();
             btn_URLHelp = new ThemedButton();
             card_downloads.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)dgv_downloads).BeginInit();
@@ -179,8 +180,20 @@
             txt_Cookies.Name = "txt_Cookies";
             txt_Cookies.PlaceholderText = "No cookie file selected";
             txt_Cookies.ReadOnly = true;
-            txt_Cookies.Size = new Size(522, 28);
+            txt_Cookies.Size = new Size(488, 28);
             txt_Cookies.TabIndex = 9;
+            //
+            // btn_ForgetCookies
+            //
+            btn_ForgetCookies.AccessibleName = "Forget cookie file";
+            btn_ForgetCookies.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            btn_ForgetCookies.Location = new Point(570, 80);
+            btn_ForgetCookies.Name = "btn_ForgetCookies";
+            btn_ForgetCookies.Round = true;
+            btn_ForgetCookies.Size = new Size(28, 28);
+            btn_ForgetCookies.TabIndex = 10;
+            btn_ForgetCookies.Text = "×";
+            btn_ForgetCookies.Visible = false;
             //
             // button1
             //
@@ -188,7 +201,7 @@
             button1.Location = new Point(604,80);
             button1.Name = "button1";
             button1.Size = new Size(112, 28);
-            button1.TabIndex = 10;
+            button1.TabIndex = 11;
             button1.Text = "Browse";
             button1.Click += button1_Click_1;
             //
@@ -198,7 +211,7 @@
             chk_Cookies.Location = new Point(722,80);
             chk_Cookies.Name = "chk_Cookies";
             chk_Cookies.Size = new Size(112, 28);
-            chk_Cookies.TabIndex = 11;
+            chk_Cookies.TabIndex = 12;
             chk_Cookies.Text = "Use Cookies";
             chk_Cookies.CheckedChanged += chk_Cookies_CheckedChanged;
             //
@@ -210,7 +223,7 @@
             btn_CookieHelp.Name = "btn_CookieHelp";
             btn_CookieHelp.Round = true;
             btn_CookieHelp.Size = new Size(28, 28);
-            btn_CookieHelp.TabIndex = 12;
+            btn_CookieHelp.TabIndex = 13;
             btn_CookieHelp.Text = "?";
             btn_CookieHelp.Click += lbl_CookieHelp_Click;
             //
@@ -221,7 +234,7 @@
             card_downloads.Location = new Point(12, 118);
             card_downloads.Name = "card_downloads";
             card_downloads.Size = new Size(856, 352);
-            card_downloads.TabIndex = 13;
+            card_downloads.TabIndex = 14;
             //
             // dgv_downloads
             //
@@ -319,7 +332,7 @@
             btn_Pause.Location = new Point(764, 480);
             btn_Pause.Name = "btn_Pause";
             btn_Pause.Size = new Size(104, 28);
-            btn_Pause.TabIndex = 15;
+            btn_Pause.TabIndex = 16;
             btn_Pause.Text = "Pause";
             btn_Pause.Visible = false;
             btn_Pause.Click += btn_Pause_Click;
@@ -331,7 +344,7 @@
             btn_Resume.Location = new Point(764, 480);
             btn_Resume.Name = "btn_Resume";
             btn_Resume.Size = new Size(104, 28);
-            btn_Resume.TabIndex = 16;
+            btn_Resume.TabIndex = 17;
             btn_Resume.Text = "Resume";
             btn_Resume.Click += btn_Resume_Click;
             //
@@ -341,7 +354,7 @@
             btn_ClearFinished.Location = new Point(646, 480);
             btn_ClearFinished.Name = "btn_ClearFinished";
             btn_ClearFinished.Size = new Size(112, 28);
-            btn_ClearFinished.TabIndex = 14;
+            btn_ClearFinished.TabIndex = 15;
             btn_ClearFinished.Text = "Clear finished";
             //
             // contextMenuStrip1
@@ -423,7 +436,7 @@
             lbl_status.Location = new Point(12, 480);
             lbl_status.Name = "lbl_status";
             lbl_status.Size = new Size(622, 28);
-            lbl_status.TabIndex = 17;
+            lbl_status.TabIndex = 18;
             lbl_status.TextAlign = ContentAlignment.MiddleLeft;
             //
             // timer_count
@@ -441,7 +454,7 @@
             webView21.Location = new Point(849, 479);
             webView21.Name = "webView21";
             webView21.Size = new Size(19, 29);
-            webView21.TabIndex = 18;
+            webView21.TabIndex = 19;
             webView21.Visible = false;
             webView21.ZoomFactor = 1D;
             webView21.NavigationCompleted += webView21_NavigationCompleted;
@@ -456,6 +469,7 @@
             Controls.Add(btn_CookieHelp);
             Controls.Add(chk_Cookies);
             Controls.Add(button1);
+            Controls.Add(btn_ForgetCookies);
             Controls.Add(txt_Cookies);
             Controls.Add(label3);
             Controls.Add(webView21);
@@ -515,6 +529,7 @@
         private ThemedButton button1;
         private ThemedCheckBox chk_Cookies;
         private ThemedButton btn_CookieHelp;
+        private ThemedButton btn_ForgetCookies;
         private ThemedButton btn_URLHelp;
         private ToolStripMenuItem correctArtistToolStripMenuItem;
         private ToolStripMenuItem correctAlbumToolStripMenuItem;
