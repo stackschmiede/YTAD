@@ -42,6 +42,7 @@ namespace YTPD
         {
             InitializeComponent();
             InitTheme();
+            InitList();
         }
 
         private void Form1_Load(object sender, EventArgs e)
@@ -51,6 +52,7 @@ namespace YTPD
             txt_Cookies.Text = Properties.Settings.Default.CookieFile;
             chk_Cookies.Checked = Properties.Settings.Default.UseCookies;
             LoadCSVIntoDataGridView();
+            RemoveMissingSongs();
         }
 
         private async void button1_Click(object sender, EventArgs e)
@@ -158,7 +160,7 @@ namespace YTPD
 
                         // set the path
                         //fullpath = Path.Combine(txt_Dir.Text + "\\" + GetValidFilename(artist) + "\\" + GetValidFilename(album), songnum + " - " + GetValidFilename(song) + "." + streamInfo.Container);
-                        fullpath = Path.Combine(txt_Dir.Text + "\\" + GetValidFilename(artist) + "\\" + GetValidFilename(album), songnum + " - " + GetValidFilename(song) + ".mp3");
+                        fullpath = SongPath(artist, album, songnum, song);
 
                         // does the file already exist? If so, set it as downloaded and move on
                         if (System.IO.File.Exists(fullpath))
@@ -532,7 +534,7 @@ namespace YTPD
                     link = row.Cells["Link"].Value.ToString();
 
                     // actual stream
-                    string fullpath = Path.Combine(txt_Dir.Text + "\\" + GetValidFilename(row.Cells["Artist"].Value.ToString()) + "\\" + GetValidFilename(album), songnum + " - " + GetValidFilename(song) + ".mp3");
+                    string fullpath = SongPath(row.Cells["Artist"].Value.ToString(), album, songnum, song);
 
                     //remove webm file if it exists
                     if (File.Exists(fullpath) && File.Exists(fullpath.Replace(".mp3", ".webm")))
@@ -725,6 +727,7 @@ namespace YTPD
                     txt_Dir.Text = selectedFolder;
                     Properties.Settings.Default.Directory = selectedFolder;
                     Properties.Settings.Default.Save();
+                    RemoveMissingSongs(); // the finished songs have to be in the new folder
                 }
                 else
                 {
