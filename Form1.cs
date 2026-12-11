@@ -219,7 +219,9 @@ namespace YTPD
                                 // Update UI thread-safe
                                 dgv_downloads.Invoke(new Action(() =>
                                 {
-                                    row.Cells["DL"].Value = Math.Round(percentage, 0);
+                                    // 0 = not started and 100 = finished, so stay in between until yt-dlp has exited: after the
+                                    // download it still converts to mp3, and tagging starts as soon as this shows 100
+                                    row.Cells["DL"].Value = Math.Clamp(Math.Round(percentage, 0), 1, 99);
                                     if (percentage == 100) row.Cells["Converted"].Value = "Converting...";
                                 }));
                             }
