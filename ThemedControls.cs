@@ -313,8 +313,8 @@ namespace YTPD
         {
             base.OnHandleCreated(e);
             // pixel sizes after the window scaling, they don't grow with it by themselves
-            RowTemplate.Height = Theme.Px(this, 36);
-            ColumnHeadersHeight = Theme.Px(this, 40);
+            RowTemplate.Height = Theme.Px(this, 30);
+            ColumnHeadersHeight = Theme.Px(this, 32);
             var pad = new Padding(Theme.Px(this, 8), 0, Theme.Px(this, 8), 0);
             DefaultCellStyle.Padding = pad;
             ColumnHeadersDefaultCellStyle.Padding = pad;
