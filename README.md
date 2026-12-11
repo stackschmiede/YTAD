@@ -2,7 +2,7 @@
 
 > **This is a fork of [rkrehn/YTAD](https://github.com/rkrehn/YTAD)** with fixes and additions that are not part of the original yet. Most of them are also offered to the original project as [pull requests](https://github.com/rkrehn/YTAD/pulls).
 >
-> There is no release of this fork yet. The download links below lead to the original version, which does not contain the changes listed here. To get them, you have to build the app from source. On Windows with the .NET SDK installed, `dotnet build YTPD.csproj -c Release` is enough. Visual Studio is not needed.
+> There is no release of this fork yet. The download links below lead to the original version, which does not contain the changes listed here. To get them, download the newest build of this fork: open [Actions → Build](https://github.com/stackschmiede/YTAD/actions/workflows/build.yml?query=branch%3Amain), click the newest run and download "YTAD" under "Artifacts" (you need to be logged in to GitHub). Or build the app yourself: on Windows with the .NET SDK installed, `dotnet build YTPD.csproj -c Release` is enough. Visual Studio is not needed.
 
 ### What's different in this fork
 
