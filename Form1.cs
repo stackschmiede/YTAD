@@ -264,7 +264,13 @@ namespace YTPD
                         row.Cells["DL"].Value = "100";
                         row.Cells["Converted"].Value = "No";
                         WriteError(allOutput + "\n" + errorBuilder);
-                        if (errorBuilder.Contains("cookies"))
+                        // age-restricted songs need the cookies of a signed-in account. Without cookies every try
+                        // fails the same way, so don't pause the whole list: go on and name the song at the end
+                        if (!chk_Cookies.Checked && errorBuilder.Contains("confirm your age"))
+                        {
+                            ageRestricted.Add(row);
+                        }
+                        else if (errorBuilder.Contains("cookies"))
                         {
                             row.Cells["DL"].Value = "0";
                             PauseSystem();
@@ -428,6 +434,7 @@ namespace YTPD
         private const int maxRetrySongs = 5; // if more than that fail, it's not just a hiccup
         private readonly HashSet<DataGridViewRow> currentRun = new(); // songs started since the last "finished" message
         private readonly Queue<DataGridViewRow> retryQueue = new();
+        private readonly HashSet<DataGridViewRow> ageRestricted = new(); // failed without cookies, trying again won't help
         private DateTime retryAt;
         private int retryRound = 0;
 
@@ -465,7 +472,7 @@ namespace YTPD
             SaveDataGridViewToCSV();
 
             var failed = songs.Where(IsFailed).ToList();
-            var retry = failed.Where(currentRun.Contains).ToList();
+            var retry = failed.Where(row => currentRun.Contains(row) && !ageRestricted.Contains(row)).ToList();
             if (retry.Count > 0 && retry.Count <= maxRetrySongs && retryRound < retryWaits.Length)
             {
                 retry.ForEach(retryQueue.Enqueue);
@@ -475,7 +482,9 @@ namespace YTPD
                 return;
             }
 
+            var needCookies = failed.Where(ageRestricted.Contains).ToList();
             currentRun.Clear();
+            ageRestricted.Clear();
             retryRound = 0;
             timer_count_Tick(this, EventArgs.Empty); // the status bar has to match the message
             if (songs.Count == 0) return; // the list was cleared in the meantime
@@ -487,9 +496,13 @@ namespace YTPD
             }
 
             const int maxListed = 10;
-            string list = string.Join("\n", failed.Take(maxListed).Select(row => row.Cells["Artist"].Value + " - " + row.Cells["Song"].Value));
+            string list = string.Join("\n", failed.Take(maxListed).Select(row => row.Cells["Artist"].Value + " - " + row.Cells["Song"].Value
+                + (needCookies.Contains(row) ? " (age-restricted)" : "")));
             if (failed.Count > maxListed) list += $"\n... and {failed.Count - maxListed} more";
-            MessageBox.Show(this, $"Downloads are finished, but {failed.Count} of {songs.Count} songs failed:\n\n{list}\n\nYou can try again later: right-click the list and choose \"Restart Broken Downloads\". Details are in error.log.", "YouTube Album Downloader", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            string ageHint = needCookies.Count > 0
+                ? "\n\nAge-restricted songs can only be downloaded with the cookies of a signed-in YouTube account (\"Use Cookies\")."
+                : "";
+            MessageBox.Show(this, $"Downloads are finished, but {failed.Count} of {songs.Count} songs failed:\n\n{list}{ageHint}\n\nYou can try again later: right-click the list and choose \"Restart Broken Downloads\". Details are in error.log.", "YouTube Album Downloader", MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
 
         private void timer_tag_Tick(object sender, EventArgs e)
