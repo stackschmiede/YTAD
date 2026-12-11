@@ -15,6 +15,10 @@ namespace YTPD
             Theme.StyleMenu(contextMenuStrip1);
             lbl_status.ForeColor = Theme.Colors.TextMuted;
 
+            // release builds get their tag (e.g. 3.0-fork.1) as version, local builds keep the title from the designer
+            string version = Application.ProductVersion.Split('+')[0];
+            if (version.Contains('-')) Text = "YouTube Album Downloader v" + version;
+
             var tip = Theme.CreateToolTip(components);
             tip.SetToolTip(btn_URLHelp, "What to paste here");
             tip.SetToolTip(btn_CookieHelp, "How to get a cookie file");
