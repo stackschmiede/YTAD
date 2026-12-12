@@ -1,6 +1,6 @@
 name: Release
 
-# A tag like 3.0-fork.1 builds the portable ZIP (app + yt-dlp.exe) and publishes it as a GitHub release.
+# A tag like 3.0-fork.1 builds the portable ZIP (app + yt-dlp.exe + deno.exe) and publishes it as a GitHub release.
 # Started by hand (Actions → Release → Run workflow) it only builds the ZIP, as a test run.
 
 on:
@@ -25,6 +25,7 @@ jobs:
     outputs:
       commit: ${{ steps.version.outputs.commit }}
       ytdlp: ${{ steps.ytdlp.outputs.version }}
+      deno: ${{ steps.deno.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -83,9 +84,35 @@ jobs:
           sha256sum --check --strict yt-dlp.exe.sha256
           echo "version=$tag" >> "$GITHUB_OUTPUT"
 
+      # Deno, which yt-dlp needs for YouTube's JavaScript challenges (songs that need a login). A fixed version
+      # with the checksum of its official ZIP: taking a newer one is a deliberate change of these two lines.
+      - name: Get Deno
+        id: deno
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DENO_VERSION: v2.9.9
+          DENO_SHA256: efdeb5d780faba02b4af2dddaaae6b360c188f97f0e43774df56e0240b7aeade
+        run: |
+          if [[ ! "$DENO_VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || [[ ! "$DENO_SHA256" =~ ^[0-9a-f]{64}$ ]]; then
+            echo "::error::Unexpected Deno version or checksum"
+            exit 1
+          fi
+          mkdir deno
+          gh release download "$DENO_VERSION" -R denoland/deno -p deno-x86_64-pc-windows-msvc.zip -D deno
+          cd deno
+          echo "$DENO_SHA256  deno-x86_64-pc-windows-msvc.zip" > deno.zip.sha256
+          sha256sum --check --strict deno.zip.sha256
+          unzip -q deno-x86_64-pc-windows-msvc.zip deno.exe
+          test -f deno.exe
+          # its license has to come along (MIT)
+          gh api "repos/denoland/deno/contents/LICENSE.md?ref=$DENO_VERSION" -H "Accept: application/vnd.github.raw" > LICENSE.md
+          grep -q "MIT License" LICENSE.md
+          echo "version=$DENO_VERSION" >> "$GITHUB_OUTPUT"
+
       - name: Put the files together
         env:
           YTDLP: ${{ steps.ytdlp.outputs.version }}
+          DENO: ${{ steps.deno.outputs.version }}
         run: |
           ls -l publish
           if [[ -n $(find publish -mindepth 1 -type d) ]]; then
@@ -97,6 +124,8 @@ jobs:
           test -f stage/YTPD.exe
           test -f stage/YTPD.dll.config
           cp ytdlp/yt-dlp.exe stage/
+          cp deno/deno.exe stage/
+          cp deno/LICENSE.md stage/deno-LICENSE.md
           cp LICENSE.txt stage/
           url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
           readme=$(cat <<'EOF'
@@ -111,6 +140,9 @@ jobs:
             YTPD.dll.config   default settings of the app
             yt-dlp.exe        yt-dlp @YTDLP@ from https://github.com/yt-dlp/yt-dlp
                               The app updates it when you press "Resume" for the first time.
+            deno.exe          Deno @DENO@ from https://github.com/denoland/deno
+                              yt-dlp needs it for songs that YouTube only gives to a signed-in account.
+            deno-LICENSE.md   license of Deno
             LICENSE.txt       license of YTAD
 
           Before you start
@@ -128,11 +160,13 @@ jobs:
             Fastenshtein      MIT           https://github.com/DanHarltey/Fastenshtein
             WebView2 SDK      Microsoft     https://www.nuget.org/packages/Microsoft.Web.WebView2
             yt-dlp            Unlicense     https://github.com/yt-dlp/yt-dlp
+            Deno              MIT           https://github.com/denoland/deno
           EOF
           )
           readme=${readme//@VERSION@/$VERSION}
           readme=${readme//@URL@/$url}
           readme=${readme//@YTDLP@/$YTDLP}
+          readme=${readme//@DENO@/$DENO}
           printf '%s\n' "$readme" | sed 's/$/\r/' > stage/README.txt  # CRLF for Notepad
           ls -l stage
 
@@ -172,11 +206,12 @@ jobs:
           GH_REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
           YTDLP: ${{ needs.build.outputs.ytdlp }}
+          DENO: ${{ needs.build.outputs.deno }}
           COMMIT: ${{ needs.build.outputs.commit }}
         run: |
           if [[ ! "$TAG" =~ ^[0-9]+\.[0-9]+-fork\.[0-9]+$ ]] || [[ ! "$YTDLP" =~ ^[0-9]{4}\.[0-9]{2}\.[0-9]{2}(\.[0-9]+)?$ ]] \
-            || [[ ! "$COMMIT" =~ ^[0-9a-f]{40}$ ]]; then
-            echo "::error::Unexpected tag, yt-dlp version or commit"
+            || [[ ! "$DENO" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || [[ ! "$COMMIT" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Unexpected tag, yt-dlp version, Deno version or commit"
             exit 1
           fi
           # the tag must still point to the commit the ZIP was built from
@@ -204,7 +239,8 @@ jobs:
           ### What's in the ZIP
           - `YTPD.exe` – the app
           - `yt-dlp.exe` – yt-dlp @YTDLP@ from the [official release](https://github.com/yt-dlp/yt-dlp/releases/tag/@YTDLP@). The app updates it when you press "Resume" for the first time
-          - `README.txt`, `LICENSE.txt`
+          - `deno.exe` – Deno @DENO@ from the [official release](https://github.com/denoland/deno/releases/tag/@DENO@). yt-dlp needs it for songs that YouTube only gives to a signed-in account
+          - `README.txt`, `LICENSE.txt`, `deno-LICENSE.md`
 
           ### Before you start
           - ffmpeg must be installed and in the PATH ([download](https://ffmpeg.org/download.html))
@@ -222,6 +258,7 @@ jobs:
           )
           notes=${notes//@URL@/$url}
           notes=${notes//@YTDLP@/$YTDLP}
+          notes=${notes//@DENO@/$DENO}
           notes=${notes//@SHA@/$sha}
           notes=${notes//@ZIP@/$zip}
           notes=${notes//@TAG@/$TAG}
