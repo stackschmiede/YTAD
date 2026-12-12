@@ -18,7 +18,17 @@ namespace YTPD.Properties
         {
             InitializeComponent();
             Theme.Apply(this);
-            foreach (var heading in new[] { label2, label3, label4, label5, label6 }) heading.Font = Theme.Strong;
+            foreach (var heading in new[] { lbl_Easiest, label2, label3, label4, label5, label6 }) heading.Font = Theme.Strong;
+
+            // taller than small screens (or large scaling): scroll instead of cutting off the last steps
+            AutoScroll = true;
+            Load += (_, _) =>
+            {
+                Rectangle area = Screen.FromControl(this).WorkingArea;
+                if (Height <= area.Height) return;
+                Height = area.Height;
+                Top = area.Top;
+            };
         }
 
         private void pictureBox1_Click(object sender, EventArgs e)

@@ -43,14 +43,15 @@ namespace YTPD
             InitializeComponent();
             InitTheme();
             InitList();
+            InitCookies();
         }
 
         private void Form1_Load(object sender, EventArgs e)
         {
             // set up saved data
             txt_Dir.Text = Properties.Settings.Default.Directory;
-            txt_Cookies.Text = Properties.Settings.Default.CookieFile;
             chk_Cookies.Checked = Properties.Settings.Default.UseCookies;
+            UpdateCookieUi();
             LoadCSVIntoDataGridView();
             RemoveMissingSongs();
         }
@@ -169,29 +170,18 @@ namespace YTPD
                             break;
                         }
 
-                        string strargument;
-                        if (chk_Cookies.Checked == true)
+                        // a cookie file, the login of a browser or nothing (see Form1.Cookies.cs)
+                        string? cookieProblem = CookieProblem();
+                        if (cookieProblem != null)
                         {
-                        // older versions saved only the file name: look for it next to the app
-                        string cookieFile = txt_Cookies.Text;
-                        if (!Path.IsPathRooted(cookieFile))
-                            cookieFile = Path.Combine(Application.StartupPath, cookieFile);
-
-                        // ensure cookie file exists
-                        if (!File.Exists(cookieFile))
-                        {
+                            row.Cells["DL"].Value = "0"; // not started: 1 to 99 counts as running and would block the list after Resume
                             PauseSystem();
-                            MessageBox.Show("Cookie file does not exist! Please select a valid cookie file or uncheck 'Use Cookies'.", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                            MessageBox.Show(cookieProblem, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
                             return;
                         }
-                        // use cookies (quoted: the path may contain spaces)
-                        strargument = $"-o \"{fullpath}\" -i -t mp3 --cookies \"{cookieFile}\" \"{link}\"";
-                    }
-                        else
-                    {
-                        // no cookies
-                        strargument = $"-o \"{fullpath}\" -i -t mp3 \"{link}\"";
-                    }
+                        string cookieArgs = CookieArgs(row, out string? browser);
+                        bool cookieFile = cookieArgs.StartsWith("--cookies ");
+                        string strargument = $"-o \"{fullpath}\" -i -t mp3 {cookieArgs}\"{link}\"";
 
                     // setup process info
                     var processInfo = new ProcessStartInfo
@@ -259,6 +249,8 @@ namespace YTPD
                     if (process2.ExitCode == 0)
                     {
                         row.Cells["DL"].Value = "100";
+                        if (browser != null) workingBrowser = browser;
+                        needsSignIn.Remove(row);
                     }
                     else
                     {
@@ -266,19 +258,16 @@ namespace YTPD
                         row.Cells["DL"].Value = "100";
                         row.Cells["Converted"].Value = "No";
                         WriteError(allOutput + "\n" + errorBuilder);
-                        // age-restricted songs need the cookies of a signed-in account. Without cookies every try
-                        // fails the same way, so don't pause the whole list: go on and name the song at the end
-                        if (!chk_Cookies.Checked && errorBuilder.Contains("confirm your age"))
-                        {
-                            ageRestricted.Add(row);
-                        }
-                        else if (errorBuilder.Contains("cookies"))
+                        // YouTube wants a signed-in account (age-restricted, bot check): without a cookie file the
+                        // next try takes the login of a browser, or the song fails and is named at the end
+                        bool signInHandled = !cookieFile && HandleSignIn(row, browser, allOutput, errorBuilder);
+                        if (cookieFile && errorBuilder.Contains("cookies"))
                         {
                             row.Cells["DL"].Value = "0";
                             PauseSystem();
                             MessageBox.Show("YouTube is requiring updated cookies to confirm your age and/or this not being a bot. Unfortunately, we have to pause downloads. Please visit youtube.com and save cookies again.", "YouTube Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
                         }
-                        if (errorBuilder.Contains("unavailable"))
+                        if (!signInHandled && errorBuilder.Contains("unavailable"))
                         {
                             currentRun.Remove(row); // trying again won't help
                             row.Cells["DL"].Value = "100";
@@ -485,8 +474,12 @@ namespace YTPD
             }
 
             var needCookies = failed.Where(ageRestricted.Contains).ToList();
+            string signInHint = needCookies.Count > 0 ? SignInHint() : ""; // before the failed logins are forgotten
+            var browsers = FindBrowsers();
+            bool offerLogin = needCookies.Count > 0 && !chk_Cookies.Checked && CookieFile() == null && !CookieFileMissing() && browsers.Count > 0;
             currentRun.Clear();
             ageRestricted.Clear();
+            ResetSignIn();
             retryRound = 0;
             timer_count_Tick(this, EventArgs.Empty); // the status bar has to match the message
             if (songs.Count == 0) return; // the list was cleared in the meantime
@@ -501,10 +494,28 @@ namespace YTPD
             string list = string.Join("\n", failed.Take(maxListed).Select(row => row.Cells["Artist"].Value + " - " + row.Cells["Song"].Value
                 + (needCookies.Contains(row) ? " (age-restricted)" : "")));
             if (failed.Count > maxListed) list += $"\n... and {failed.Count - maxListed} more";
-            string ageHint = needCookies.Count > 0
-                ? "\n\nAge-restricted songs can only be downloaded with the cookies of a signed-in YouTube account (\"Use Cookies\")."
-                : "";
-            MessageBox.Show(this, $"Downloads are finished, but {failed.Count} of {songs.Count} songs failed:\n\n{list}{ageHint}\n\nYou can try again later: right-click the list and choose \"Restart Broken Downloads\". Details are in error.log.", "YouTube Album Downloader", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            string finished = $"Downloads are finished, but {failed.Count} of {songs.Count} songs failed:\n\n{list}";
+            const string tryAgain = "\n\nYou can try again later: right-click the list and choose \"Restart Broken Downloads\". Details are in error.log.";
+
+            // "Use Cookies" is off: offer the browser login once, only for these songs
+            if (offerLogin)
+            {
+                string names = string.Join(", ", browsers.Select(b => b.Title));
+                var answer = MessageBox.Show(this, $"{finished}{tryAgain}\n\nAge-restricted songs need a signed-in YouTube account. Download them now with the YouTube login of your browser ({names})? This ticks \"Use Cookies\".", "YouTube Album Downloader", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2); // reading the login needs a real "yes"
+                if (answer != DialogResult.Yes) return;
+
+                chk_Cookies.Checked = true;
+                foreach (var row in needCookies.Where(songs.Contains))
+                {
+                    needsSignIn[row] = true; // straight to the login, without it they failed already
+                    row.Cells["DL"].Value = "0";
+                }
+                timer_count_Tick(this, EventArgs.Empty);
+                return;
+            }
+
+            string ageHint = needCookies.Count > 0 ? "\n\nAge-restricted songs need a signed-in YouTube account. " + signInHint : "";
+            MessageBox.Show(this, finished + ageHint + tryAgain, "YouTube Album Downloader", MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
 
         private void timer_tag_Tick(object sender, EventArgs e)
@@ -1073,9 +1084,9 @@ namespace YTPD
                 {
                     // full path: the file name alone is only found as long as the app's current folder is the file's folder
                     string selectedFile = fileBrowserDialog.FileName;
-                    txt_Cookies.Text = selectedFile;
                     Properties.Settings.Default.CookieFile = selectedFile;
                     Properties.Settings.Default.Save();
+                    UpdateCookieUi();
                 }
                 else
                 {

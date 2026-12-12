@@ -29,6 +29,8 @@
         private void InitializeComponent()
         {
             System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(frmCookies));
+            lbl_Easiest = new Label();
+            txt_Easiest = new TextBox();
             label1 = new Label();
             textBox1 = new TextBox();
             label2 = new Label();
@@ -46,10 +48,31 @@
             ((System.ComponentModel.ISupportInitialize)pictureBox1).BeginInit();
             SuspendLayout();
             //
+            // lbl_Easiest
+            //
+            lbl_Easiest.AutoSize = true;
+            lbl_Easiest.Location = new Point(20, 16);
+            lbl_Easiest.Name = "lbl_Easiest";
+            lbl_Easiest.Size = new Size(76, 15);
+            lbl_Easiest.TabIndex = 14;
+            lbl_Easiest.Text = "Easiest way:";
+            //
+            // txt_Easiest
+            //
+            txt_Easiest.BorderStyle = BorderStyle.None;
+            txt_Easiest.Location = new Point(20, 36);
+            txt_Easiest.Multiline = true;
+            txt_Easiest.Name = "txt_Easiest";
+            txt_Easiest.ReadOnly = true;
+            txt_Easiest.Size = new Size(464, 64);
+            txt_Easiest.TabIndex = 15;
+            txt_Easiest.TabStop = false;
+            txt_Easiest.Text = "Sign in to YouTube in Firefox and tick \"Use Cookies\". No cookie file needed: for songs that YouTube refuses without an account, the app then uses that login. Chrome and Edge usually don't allow this on Windows, use a cookie file with them (steps below).";
+            //
             // label1
             //
             label1.AutoSize = true;
-            label1.Location = new Point(13, 18);
+            label1.Location = new Point(13, 114);
             label1.Name = "label1";
             label1.Size = new Size(0, 15);
             label1.TabIndex = 0;
@@ -57,7 +80,7 @@
             // label2
             //
             label2.AutoSize = true;
-            label2.Location = new Point(20, 16);
+            label2.Location = new Point(20, 112);
             label2.Name = "label2";
             label2.Size = new Size(65, 15);
             label2.TabIndex = 1;
@@ -66,7 +89,7 @@
             // textBox1
             //
             textBox1.BorderStyle = BorderStyle.None;
-            textBox1.Location = new Point(20, 36);
+            textBox1.Location = new Point(20, 132);
             textBox1.Multiline = true;
             textBox1.Name = "textBox1";
             textBox1.ReadOnly = true;
@@ -78,7 +101,7 @@
             // label3
             //
             label3.AutoSize = true;
-            label3.Location = new Point(20, 112);
+            label3.Location = new Point(20, 208);
             label3.Name = "label3";
             label3.Size = new Size(46, 15);
             label3.TabIndex = 3;
@@ -87,7 +110,7 @@
             // textBox2
             //
             textBox2.BorderStyle = BorderStyle.None;
-            textBox2.Location = new Point(20, 132);
+            textBox2.Location = new Point(20, 228);
             textBox2.Multiline = true;
             textBox2.Name = "textBox2";
             textBox2.ReadOnly = true;
@@ -100,7 +123,7 @@
             //
             pictureBox1.Image = Resources._2025_09_11_21_34;
             pictureBox1.InitialImage = Resources._2025_09_11_21_34;
-            pictureBox1.Location = new Point(20, 172);
+            pictureBox1.Location = new Point(20, 268);
             pictureBox1.Name = "pictureBox1";
             pictureBox1.Size = new Size(464, 152);
             pictureBox1.SizeMode = PictureBoxSizeMode.Zoom;
@@ -111,7 +134,7 @@
             // label4
             //
             label4.AutoSize = true;
-            label4.Location = new Point(20, 336);
+            label4.Location = new Point(20, 432);
             label4.Name = "label4";
             label4.Size = new Size(46, 15);
             label4.TabIndex = 6;
@@ -120,7 +143,7 @@
             // textBox3
             //
             textBox3.BorderStyle = BorderStyle.None;
-            textBox3.Location = new Point(20, 356);
+            textBox3.Location = new Point(20, 452);
             textBox3.Multiline = true;
             textBox3.Name = "textBox3";
             textBox3.ReadOnly = true;
@@ -131,7 +154,7 @@
             //
             // btn_Chrome
             //
-            btn_Chrome.Location = new Point(20, 396);
+            btn_Chrome.Location = new Point(20, 492);
             btn_Chrome.Name = "btn_Chrome";
             btn_Chrome.Size = new Size(100, 32);
             btn_Chrome.TabIndex = 8;
@@ -140,7 +163,7 @@
             //
             // btn_Firefox
             //
-            btn_Firefox.Location = new Point(128, 396);
+            btn_Firefox.Location = new Point(128, 492);
             btn_Firefox.Name = "btn_Firefox";
             btn_Firefox.Size = new Size(100, 32);
             btn_Firefox.TabIndex = 9;
@@ -150,7 +173,7 @@
             // label5
             //
             label5.AutoSize = true;
-            label5.Location = new Point(20, 444);
+            label5.Location = new Point(20, 540);
             label5.Name = "label5";
             label5.Size = new Size(46, 15);
             label5.TabIndex = 10;
@@ -159,7 +182,7 @@
             // textBox4
             //
             textBox4.BorderStyle = BorderStyle.None;
-            textBox4.Location = new Point(20, 464);
+            textBox4.Location = new Point(20, 560);
             textBox4.Multiline = true;
             textBox4.Name = "textBox4";
             textBox4.ReadOnly = true;
@@ -171,7 +194,7 @@
             // label6
             //
             label6.AutoSize = true;
-            label6.Location = new Point(20, 524);
+            label6.Location = new Point(20, 620);
             label6.Name = "label6";
             label6.Size = new Size(46, 15);
             label6.TabIndex = 12;
@@ -180,7 +203,7 @@
             // textBox5
             //
             textBox5.BorderStyle = BorderStyle.None;
-            textBox5.Location = new Point(20, 544);
+            textBox5.Location = new Point(20, 640);
             textBox5.Multiline = true;
             textBox5.Name = "textBox5";
             textBox5.ReadOnly = true;
@@ -193,7 +216,7 @@
             //
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
-            ClientSize = new Size(504, 608);
+            ClientSize = new Size(504, 704);
             Controls.Add(textBox5);
             Controls.Add(label6);
             Controls.Add(textBox4);
@@ -208,6 +231,8 @@
             Controls.Add(label2);
             Controls.Add(textBox1);
             Controls.Add(label1);
+            Controls.Add(txt_Easiest);
+            Controls.Add(lbl_Easiest);
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false;
             MinimizeBox = false;
@@ -222,6 +247,8 @@
 
         #endregion
 
+        private Label lbl_Easiest;
+        private TextBox txt_Easiest;
         private Label label1;
         private TextBox textBox1;
         private Label label2;
