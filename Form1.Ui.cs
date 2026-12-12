@@ -90,6 +90,14 @@ namespace YTPD
             var state = GetSongState(dgv_downloads.Rows[e.RowIndex]);
             if (IsRunning(state)) e.CellStyle.BackColor = Theme.Colors.RowRunning;
 
+            // why a song failed: shown when the mouse rests on its bar or status
+            if (e.ColumnIndex == Converted.Index || e.ColumnIndex == DL.Index)
+            {
+                var cell = dgv_downloads.Rows[e.RowIndex].Cells[e.ColumnIndex];
+                string tip = state == SongState.Failed ? FailureTip(dgv_downloads.Rows[e.RowIndex]) : "";
+                if (cell.ToolTipText != tip) cell.ToolTipText = tip;
+            }
+
             // the status column shows a word instead of the stored value (Yes/No/...), which stays unchanged in grid.dat
             if (e.ColumnIndex == Converted.Index && state != SongState.None)
             {

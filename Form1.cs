@@ -44,6 +44,7 @@ namespace YTPD
             InitTheme();
             InitList();
             InitCookies();
+            InitErrors();
         }
 
         private void Form1_Load(object sender, EventArgs e)
@@ -58,10 +59,11 @@ namespace YTPD
 
         private async void button1_Click(object sender, EventArgs e)
         {
-            await GetAlbumInfo2Async(txt_URL.Text);
+            await AddAlbum(); // says why, if nothing was added (see Form1.Errors.cs)
             //GetAlbumData(txt_URL.Text);
         }
-        private async void timer1_Tick(object sender, EventArgs e)
+        // called by timer1_Tick (Form1.Errors.cs), which reports what goes wrong in here
+        private async Task DownloadNext()
         {
             // ensure a directory exists
             if (!Directory.Exists(txt_Dir.Text))
@@ -131,6 +133,7 @@ namespace YTPD
                     }
                     link = row.Cells["Link"].Value.ToString();
                     link = System.Text.RegularExpressions.Regex.Replace(link, @"&list=[^&]*", "");
+                    link = link.Replace("\"", ""); // it becomes an argument of yt-dlp: a quote would let the rest be read as options
 
                     row.Cells["DL"].Value = "1";
                     currentRun.Add(row);
@@ -181,7 +184,7 @@ namespace YTPD
                         }
                         string cookieArgs = CookieArgs(row, out string? browser);
                         bool cookieFile = cookieArgs.StartsWith("--cookies ");
-                        string strargument = $"-o \"{fullpath}\" -i -t mp3 {cookieArgs}\"{link}\"";
+                        string strargument = $"-o \"{fullpath}\" -i -t mp3 {JsRuntimeArgs()}{cookieArgs}-- \"{link}\""; // after "--" nothing is an option
 
                     // setup process info
                     var processInfo = new ProcessStartInfo
@@ -251,6 +254,7 @@ namespace YTPD
                         row.Cells["DL"].Value = "100";
                         if (browser != null) workingBrowser = browser;
                         needsSignIn.Remove(row);
+                        DownloadSucceeded(row);
                     }
                     else
                     {
@@ -267,12 +271,10 @@ namespace YTPD
                             PauseSystem();
                             MessageBox.Show("YouTube is requiring updated cookies to confirm your age and/or this not being a bot. Unfortunately, we have to pause downloads. Please visit youtube.com and save cookies again.", "YouTube Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
                         }
-                        if (!signInHandled && errorBuilder.Contains("unavailable"))
+                        else if (!signInHandled)
                         {
-                            currentRun.Remove(row); // trying again won't help
-                            row.Cells["DL"].Value = "100";
-                            PauseSystem();
-                            MessageBox.Show("YouTube is showing this song as unavailable for download. We'll have to skip for now.", "YouTube Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                            // remembers why (named at the end) and pauses if the next songs would fail the same way, see Form1.Errors.cs
+                            HandleFailure(row, errorBuilder, process2.ExitCode);
                         }
                     }
 
@@ -290,7 +292,7 @@ namespace YTPD
                         // things broke here
                         WriteError(ex.ToString());
                         row.Cells["DL"].Value = "100";
-
+                        HandleCrash(row, ex);
                     }
                     //finally
                     //{
@@ -322,7 +324,7 @@ namespace YTPD
             {
                 // Start the process
                 Process process = new Process();
-                process.StartInfo.FileName = "yt-dlp.exe"; // Ensure yt-dlp.exe is in the PATH or provide full path
+                process.StartInfo.FileName = YtDlpPath; // the one next to the app, whatever folder the app was started from
                 process.StartInfo.Arguments = "-U"; // Update command
                 process.StartInfo.RedirectStandardOutput = true; // Capture output
                 process.StartInfo.RedirectStandardError = true; // Capture errors
@@ -463,7 +465,7 @@ namespace YTPD
             SaveDataGridViewToCSV();
 
             var failed = songs.Where(IsFailed).ToList();
-            var retry = failed.Where(row => currentRun.Contains(row) && !ageRestricted.Contains(row)).ToList();
+            var retry = failed.Where(row => currentRun.Contains(row) && !ageRestricted.Contains(row) && !NoRetry(row)).ToList();
             if (retry.Count > 0 && retry.Count <= maxRetrySongs && retryRound < retryWaits.Length)
             {
                 retry.ForEach(retryQueue.Enqueue);
@@ -492,10 +494,10 @@ namespace YTPD
 
             const int maxListed = 10;
             string list = string.Join("\n", failed.Take(maxListed).Select(row => row.Cells["Artist"].Value + " - " + row.Cells["Song"].Value
-                + (needCookies.Contains(row) ? " (age-restricted)" : "")));
+                + (needCookies.Contains(row) ? " (age-restricted)" : FailureNote(row))));
             if (failed.Count > maxListed) list += $"\n... and {failed.Count - maxListed} more";
             string finished = $"Downloads are finished, but {failed.Count} of {songs.Count} songs failed:\n\n{list}";
-            const string tryAgain = "\n\nYou can try again later: right-click the list and choose \"Restart Broken Downloads\". Details are in error.log.";
+            string tryAgain = FailureAdvice(failed) + "\n\nYou can try again later: right-click the list and choose \"Restart Broken Downloads\". Details are in error.log.";
 
             // "Use Cookies" is off: offer the browser login once, only for these songs
             if (offerLogin)
@@ -684,6 +686,9 @@ namespace YTPD
                 {
                     string[] values = lines[i].Split('|');
 
+                    // the list is saved with its empty last row: don't load one more of them every time
+                    if (values.All(value => value.Length == 0)) continue;
+
                     // Create a new row
                     int rowIndex = dgv_downloads.Rows.Add();
 
@@ -816,6 +821,8 @@ namespace YTPD
         {
             // "yt-dlp -U" replaces yt-dlp.exe, which crashes every yt-dlp that is running at that moment.
             // So update only once, before the first download, and don't start anything until it's done.
+            if (!ReadyToDownload()) return; // says what is missing
+
             if (!ytDlpUpdated)
             {
                 ytDlpUpdated = true;
@@ -831,6 +838,7 @@ namespace YTPD
                 btn_GetAlbum.Enabled = true;
             }
 
+            RetryFailedIfIdle(); // no song waiting: the failed ones are tried again
             isPaused = false;
             timer1.Enabled = true;
             //timer_convert.Enabled = true;
@@ -1048,10 +1056,10 @@ namespace YTPD
             albumURL = webView21.Source.ToString();
         }
 
-        private async Task GetAlbumInfo2Async(string url)
+        private async Task<int> GetAlbumInfo2Async(string url)
         {
             // get the songs from the HTML
-            var songs = await YouTubeMusicExtractor.ExtractSongsAsync(url);
+            var songs = await YouTubeMusicExtractor.ExtractSongsAsync(url, YtDlpPath);
 
             // add each song to the datagridview
             foreach (var s in songs)
@@ -1063,6 +1071,7 @@ namespace YTPD
             SaveDataGridViewToCSV();
 
             txt_URL.Clear();
+            return songs.Count;
         }
         private void button1_Click_1(object sender, EventArgs e)
         {

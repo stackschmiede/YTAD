@@ -28,14 +28,26 @@ public static class YouTubeMusicExtractor
     private static readonly Regex AlbumPrefixRegex = new Regex(@"^(Album|EP|Single)\s*-\s*", RegexOptions.IgnoreCase | RegexOptions.Compiled);
     private static readonly Regex TopicSuffixRegex = new Regex(@"\s*-\s*Topic$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
+    // what yt-dlp wrote to its error output during the last call (empty if nothing)
+    public static string LastError { get; private set; } = "";
+
     public static async Task<List<Song>> ExtractSongsAsync(string albumUrl, string ytDlpPath = "yt-dlp")
     {
         var songs = new List<Song>();
+        LastError = "";
+
+        // The link becomes an argument of yt-dlp, and "+ Artist" takes it from a web page: only a real link,
+        // and no quote in it, which would let the rest be read as options.
+        if (albumUrl.Contains('"') || !Uri.TryCreate(albumUrl, UriKind.Absolute, out Uri link) || (link.Scheme != Uri.UriSchemeHttps && link.Scheme != Uri.UriSchemeHttp))
+        {
+            LastError = "ERROR: This is not a link";
+            return songs;
+        }
 
         var startInfo = new ProcessStartInfo
         {
             FileName = ytDlpPath,
-            Arguments = $"--dump-single-json --flat-playlist \"{albumUrl}\"",
+            Arguments = $"--dump-single-json --flat-playlist -- \"{albumUrl}\"", // after "--" nothing is an option
             RedirectStandardOutput = true,
             RedirectStandardError = true,
             UseShellExecute = false,
@@ -45,8 +57,11 @@ public static class YouTubeMusicExtractor
         using var process = new Process { StartInfo = startInfo };
         process.Start();
 
+        // read the errors while it's running: a full pipe would block yt-dlp and we'd wait forever
+        Task<string> errorTask = process.StandardError.ReadToEndAsync();
         string jsonOutput = await process.StandardOutput.ReadToEndAsync();
         await process.WaitForExitAsync();
+        LastError = await errorTask;
 
         if (process.ExitCode != 0 || string.IsNullOrWhiteSpace(jsonOutput))
         {
