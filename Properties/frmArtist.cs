@@ -35,9 +35,29 @@ namespace YTPD.Properties
             lblArtist.Text = "Loading albums from artist...";
             GetArtistInfo(url);
         }
+        // says what went wrong, instead of "Loading..." forever or the .NET crash window
         private async void GetArtistInfo(string url)
         {
-            if (url.Length == 0) return;
+            const string hint = "\n\nIt has to be the link of an artist on music.youtube.com (it contains \"/channel/\"). For a single album, use \"+ Album\".";
+            string problem;
+            try
+            {
+                if (await LoadArtist(url) > 0 || IsDisposed) return;
+                problem = url.Trim().Length == 0 ? "Paste the link of an artist first." : "No albums found at this link.";
+            }
+            catch (Exception ex) when (ex is HttpRequestException or InvalidOperationException or UriFormatException or TaskCanceledException)
+            {
+                if (IsDisposed) return;
+                problem = "The albums couldn't be loaded:\n" + ex.Message;
+            }
+            lblArtist.Text = "No albums found";
+            MessageBox.Show(this, problem + hint, "YouTube Album Downloader", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        }
+        private async Task<int> LoadArtist(string url)
+        {
+            // only YouTube is asked (and this computer, for tests): what the page answers becomes the list of albums
+            if (!Uri.TryCreate(url.Trim(), UriKind.Absolute, out Uri page) || (page.Scheme != Uri.UriSchemeHttps && page.Scheme != Uri.UriSchemeHttp)
+                || !(page.IsLoopback || page.Host == "youtube.com" || page.Host.EndsWith(".youtube.com", StringComparison.OrdinalIgnoreCase))) return 0;
             using var client = new HttpClient();
             client.DefaultRequestHeaders.Add("User-Agent",
                 "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:109.0) Gecko/20100101 Firefox/119.0");
@@ -62,6 +82,7 @@ namespace YTPD.Properties
             }
 
             dataDisco.Sort(dataDisco.Columns[1], ListSortDirection.Ascending);  
+            return albums.Count;
         }
 
         private void btn_Process_Click(object sender, EventArgs e)

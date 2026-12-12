@@ -176,6 +176,7 @@ namespace YTPD
             {
                 // only this song: go on with the others and name it at the end
                 ageRestricted.Add(row);
+                failures[row] = AgeRestricted;
                 return true;
             }
 
