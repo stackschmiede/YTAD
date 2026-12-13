@@ -102,7 +102,7 @@ jobs:
           cd deno
           echo "$DENO_SHA256  deno-x86_64-pc-windows-msvc.zip" > deno.zip.sha256
           sha256sum --check --strict deno.zip.sha256
-          unzip -q deno-x86_64-pc-windows-msvc.zip deno.exe
+          pwsh -NoProfile -Command "Expand-Archive -Path deno-x86_64-pc-windows-msvc.zip -DestinationPath ."  # this bash has no unzip
           test -f deno.exe
           # its license has to come along (MIT)
           gh api "repos/denoland/deno/contents/LICENSE.md?ref=$DENO_VERSION" -H "Accept: application/vnd.github.raw" > LICENSE.md
