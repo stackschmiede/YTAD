@@ -12,6 +12,7 @@ namespace YTPD.Properties
             public required WantedSong Wanted;
             public required string Path;     // where the song will be
             public string Blocked = "";      // why it isn't looked for: it is downloaded or in the list already, or twice in the file
+            public FoundSong? Known;         // what was found the last time this list was used
             public bool Searched;
             public SongMatch? Match;         // null after the search: YouTube Music couldn't be asked
             public bool Ticked;
@@ -22,13 +23,15 @@ namespace YTPD.Properties
         private const int MaxFailures = 3; // that many songs in a row couldn't be looked for: no connection
 
         private readonly List<Item> items = new();
+        private readonly ListResult? earlier;
         private readonly CancellationTokenSource cancel = new();
         private Task search = Task.CompletedTask;
         private bool searching = true;
 
-        // pathOf = where a song will be; blocked = "" or why the song at this place isn't needed
-        public frmImport(SongList list, Func<WantedSong, string> pathOf, Func<string, string> blocked)
+        // earlier = the result of the last time; pathOf = where a song will be; blocked = "" or why the song at this place isn't needed
+        public frmImport(SongList list, ListResult? earlier, Func<WantedSong, string> pathOf, Func<string, string> blocked)
         {
+            this.earlier = earlier;
             InitializeComponent();
             Theme.Apply(this);
             lbl_Title.Font = Theme.Title;
@@ -50,7 +53,13 @@ namespace YTPD.Properties
             foreach (var wanted in list.Songs)
             {
                 string path = pathOf(wanted);
-                items.Add(new Item { Wanted = wanted, Path = path, Blocked = paths.Add(path) ? blocked(path) : Twice });
+                items.Add(new Item
+                {
+                    Wanted = wanted,
+                    Path = path,
+                    Blocked = paths.Add(path) ? blocked(path) : Twice,
+                    Known = SongSearch.Known(earlier?.Entries.FirstOrDefault(entry => entry.Id == wanted.Id))
+                });
             }
 
             grid.CheckEnabled = row => ItemAt(row)?.CanTick == true;
@@ -73,8 +82,8 @@ namespace YTPD.Properties
 
         public IEnumerable<(WantedSong Wanted, FoundSong Song)> Picked => items.Where(item => item.Ticked && item.CanTick).Select(item => (item.Wanted, item.Match!.Song!));
 
-        // what is written next to the list about every song, in the order of the list. earlier = the result of the last time
-        public List<ListResult.Entry> Outcome(ListResult? earlier)
+        // what is written next to the list about every song, in the order of the list
+        public List<ListResult.Entry> Outcome()
         {
             return items.Select(item =>
             {
@@ -126,7 +135,7 @@ namespace YTPD.Properties
                 {
                     try
                     {
-                        match = await SongSearch.FindAsync(item.Wanted, cancel.Token);
+                        match = await SongSearch.FindAsync(item.Wanted, item.Known, cancel.Token);
                         failures = match == null ? failures + 1 : 0;
                     }
                     catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or Newtonsoft.Json.JsonException)
@@ -142,10 +151,14 @@ namespace YTPD.Properties
                 ShowItem(item);
                 UpdateButtons();
             }
-            foreach (var item in open) item.Searched = true;
             searching = false;
             bar_search.Visible = false;
             lbl_Hint.Text = Summary(open);
+            foreach (var item in open)
+            {
+                item.Searched = true;
+                item.Match ??= SongSearch.FromKnown(item.Wanted, item.Known); // not asked: at least what was found the last time
+            }
             FillGrid(); // now with the songs that need the user at the top
             UpdateButtons();
         }

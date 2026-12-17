@@ -89,7 +89,7 @@ namespace YTPD
             try
             {
                 var listed = Songs().Select(PathOf).ToHashSet(StringComparer.OrdinalIgnoreCase);
-                using var window = new frmImport(list, PathOf, path => File.Exists(path) ? "Downloaded" : listed.Contains(path) ? "In the list" : "");
+                using var window = new frmImport(list, earlier, PathOf, path => File.Exists(path) ? "Downloaded" : listed.Contains(path) ? "In the list" : "");
                 DialogResult answer = window.ShowDialog(this);
                 await window.SearchDone();
                 if (answer == DialogResult.OK && !IsDisposed)
@@ -103,7 +103,7 @@ namespace YTPD
                         added++;
                     }
                     done = true;
-                    problem = StartResult(new ListResult { FilePath = resultFile, ListName = Path.GetFileName(file), Entries = window.Outcome(earlier) });
+                    problem = StartResult(new ListResult { FilePath = resultFile, ListName = Path.GetFileName(file), Entries = window.Outcome() });
                     SaveDataGridViewToCSV();
                 }
             }
