@@ -126,13 +126,13 @@ namespace YTPD
             last = last.TrimEnd('.', ' ');
             if (last.Length > maxLabelLength) last = last[..maxLabelLength] + "...";
             if (last.Length == 0) last = "yt-dlp stopped with exit code " + exitCode;
-            return new(FailKind.Other, last, LogHint + " If it keeps happening, start the app again: it updates yt-dlp at the first \"Resume\".");
+            return new(FailKind.Other, last, LogHint + " If it keeps happening, start the app again: it updates yt-dlp at the first \"Start\".");
         }
 
         private static string JsRuntimeAdvice()
         {
             return HasJsRuntime()
-                ? "yt-dlp could not solve the JavaScript challenge YouTube asks for. Start the app again (it updates yt-dlp at the first \"Resume\"); if that doesn't help, install Deno (deno.com) or update Node.js."
+                ? "yt-dlp could not solve the JavaScript challenge YouTube asks for. Start the app again (it updates yt-dlp at the first \"Start\"); if that doesn't help, install Deno (deno.com) or update Node.js."
                 : "YouTube hands out these downloads only after a JavaScript challenge, and yt-dlp needs Deno or Node.js to solve it. Install one of them (in a terminal: winget install DenoLand.Deno), then start the app again.";
         }
 
@@ -245,7 +245,7 @@ namespace YTPD
         private string FailureTip(DataGridViewRow row)
         {
             if (!failures.TryGetValue(row, out Failure? failure))
-                return "Failed earlier, the reason isn't known anymore. \"Resume\" tries it again when no other song is waiting.";
+                return $"Failed earlier, the reason isn't known anymore. \"{btn_Resume.Text}\" tries it again when no other song is waiting.";
             return "Failed: " + failure.Label + (failure.Advice.Length > 0 ? "\n" + failure.Advice : "");
         }
 
@@ -273,6 +273,7 @@ namespace YTPD
         // "+ Album": says why nothing was added instead of doing nothing
         private async Task AddAlbum()
         {
+            if (!CanAdd) return; // the button is off then, but Enter could still get here
             string url = txt_URL.Text.Trim();
             if (url.Length == 0)
             {
@@ -291,31 +292,27 @@ namespace YTPD
                 return;
             }
 
-            btn_GetAlbum.Enabled = false;
-            ShowStatus("Reading the album...");
+            BeginAdding("Reading the album..."); // bar under the link (Form1.Adding.cs)
+            int added;
             try
             {
-                int added = await GetAlbumInfo2Async(url);
-                if (IsDisposed) return; // closed in the meantime
-                if (added == 0)
-                {
-                    txt_URL.Text = url; // keep it, so it can be corrected
-                    string error = YouTubeMusicExtractor.LastError;
-                    Failure failure = Classify(error, 1);
-                    string why = error.Length == 0 ? "" : "\n\n" + Sentence(failure.Label)
-                        + (failure.Kind != FailKind.Other && failure.Advice.Length > 0 ? "\n" + failure.Advice : "");
-                    MessageBox.Show(this, "No songs found at this link." + why
-                        + "\n\nIt has to be the link of an album or a playlist on music.youtube.com. For all albums of an artist, use \"+ Artist\".",
-                        AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                }
+                added = await GetAlbumInfo2Async(url);
             }
             finally
             {
-                if (!IsDisposed)
-                {
-                    btn_GetAlbum.Enabled = true;
-                    timer_count_Tick(this, EventArgs.Empty);
-                }
+                if (!IsDisposed) EndAdding();
+            }
+            if (IsDisposed) return; // closed in the meantime
+            if (added == 0)
+            {
+                txt_URL.Text = url; // keep it, so it can be corrected
+                string error = YouTubeMusicExtractor.LastError;
+                Failure failure = Classify(error, 1);
+                string why = error.Length == 0 ? "" : "\n\n" + Sentence(failure.Label)
+                    + (failure.Kind != FailKind.Other && failure.Advice.Length > 0 ? "\n" + failure.Advice : "");
+                MessageBox.Show(this, "No songs found at this link." + why
+                    + "\n\nIt has to be the link of an album or a playlist on music.youtube.com. For all albums of an artist, use \"+ Artist\".",
+                    AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
         }
     }
