@@ -45,6 +45,7 @@ namespace YTPD
             InitList();
             InitCookies();
             InitErrors();
+            InitImport();
         }
 
         private void Form1_Load(object sender, EventArgs e)
@@ -53,8 +54,10 @@ namespace YTPD
             txt_Dir.Text = Properties.Settings.Default.Directory;
             chk_Cookies.Checked = Properties.Settings.Default.UseCookies;
             UpdateCookieUi();
-            LoadCSVIntoDataGridView();
+            bool loaded = LoadCSVIntoDataGridView();
             RemoveMissingSongs();
+            LoadOpenLists(loaded);
+            UpdateResults();
         }
 
         // called by timer1_Tick (Form1.Errors.cs), which reports what goes wrong in here
@@ -133,18 +136,6 @@ namespace YTPD
                     row.Cells["DL"].Value = "1";
                     currentRun.Add(row);
 
-                    // create artist directory
-                    if (!Directory.Exists(txt_Dir.Text + "\\" + artist))
-                    {
-                        Directory.CreateDirectory(txt_Dir.Text + "\\" + GetValidFilename(artist));
-                    }
-
-                    // create album directory
-                    if (!Directory.Exists(txt_Dir.Text + "\\" + artist + "\\" + album))
-                    {
-                        Directory.CreateDirectory(txt_Dir.Text + "\\" + GetValidFilename(artist) + "\\" + GetValidFilename(album));
-                    }
-
                     // show the row being used (its color comes from the state, see Form1.Ui.cs)
                     dgv_downloads.FirstDisplayedScrollingRowIndex = row.Index;
 
@@ -160,6 +151,9 @@ namespace YTPD
                         // set the path
                         //fullpath = Path.Combine(txt_Dir.Text + "\\" + GetValidFilename(artist) + "\\" + GetValidFilename(album), songnum + " - " + GetValidFilename(song) + "." + streamInfo.Container);
                         fullpath = SongPath(artist, album, songnum, song);
+
+                        // create artist and album directory (does nothing if they are there)
+                        Directory.CreateDirectory(Path.GetDirectoryName(fullpath)!);
 
                         // does the file already exist? If so, set it as downloaded and move on
                         if (System.IO.File.Exists(fullpath))
@@ -179,7 +173,10 @@ namespace YTPD
                         }
                         string cookieArgs = CookieArgs(row, out string? browser);
                         bool cookieFile = cookieArgs.StartsWith("--cookies ");
-                        string strargument = $"-o \"{fullpath}\" -i -t mp3 {JsRuntimeArgs()}{cookieArgs}-- \"{link}\""; // after "--" nothing is an option
+                        // yt-dlp puts the unconverted download under the final name at first. If it is stopped there, the song would
+                        // count as finished the next time, so it gets its name only when yt-dlp is done.
+                        string loading = Path.ChangeExtension(fullpath, ".loading.mp3");
+                        string strargument = $"-o \"{OutputTemplate(loading)}\" -i -t mp3 --audio-quality 0 {JsRuntimeArgs()}{cookieArgs}-- \"{link}\""; // after "--" nothing is an option
 
                     // setup process info
                     var processInfo = new ProcessStartInfo
@@ -246,6 +243,7 @@ namespace YTPD
                     // Final status update (same as your existing code)
                     if (process2.ExitCode == 0)
                     {
+                        if (File.Exists(loading)) File.Move(loading, fullpath, overwrite: true); // if not, the tagging notices it
                         row.Cells["DL"].Value = "100";
                         if (browser != null) workingBrowser = browser;
                         needsSignIn.Remove(row);
@@ -636,14 +634,14 @@ namespace YTPD
                         if (i < dgv_downloads.Columns.Count - 1)
                             streamWriter.Write("|");
                     }
-                    streamWriter.WriteLine();
+                    streamWriter.WriteLine(EscapedMark); // the cells are written with EscapeCell
 
                     // Write data
                     for (int i = 0; i < dgv_downloads.Rows.Count; i++)
                     {
                         for (int j = 0; j < dgv_downloads.Columns.Count; j++)
                         {
-                            streamWriter.Write(dgv_downloads.Rows[i].Cells[j].Value);
+                            streamWriter.Write(EscapeCell(dgv_downloads.Rows[i].Cells[j].Value?.ToString() ?? ""));
                             if (j < dgv_downloads.Columns.Count - 1)
                                 streamWriter.Write("|");
                         }
@@ -662,24 +660,32 @@ namespace YTPD
             {
                 isSaving = false;
             }
+            UpdateResults(); // of song lists, see Form1.Import.cs
         }
 
-        private void LoadCSVIntoDataGridView()
+        // false: there is a saved list, but it can't be read
+        private bool LoadCSVIntoDataGridView()
         {
             string filePath = Application.StartupPath + "\\grid.dat";
             dgv_downloads.Rows.Clear();
 
-            if (!System.IO.File.Exists(filePath)) return;
+            if (!System.IO.File.Exists(filePath)) return true;
 
             try
             {
                 // Read all lines from the CSV file
                 string[] lines = System.IO.File.ReadAllLines(filePath, Encoding.UTF8);
 
+                bool escaped = lines.Length > 0 && lines[0].EndsWith(EscapedMark, StringComparison.Ordinal); // not if an older version saved it
+
                 // Add rows to the DataGridView
                 for (int i = 1; i < lines.Length; i++)
                 {
                     string[] values = lines[i].Split('|');
+
+                    // an older version saved a title with a "|" in it: three cells before the title and five behind it are known
+                    if (!escaped && values.Length > dgv_downloads.Columns.Count)
+                        values = [.. values[..3], string.Join('|', values[3..^5]), .. values[^5..]];
 
                     // the list is saved with its empty last row: don't load one more of them every time
                     if (values.All(value => value.Length == 0)) continue;
@@ -688,9 +694,9 @@ namespace YTPD
                     int rowIndex = dgv_downloads.Rows.Add();
 
                     // Set cell values for the row
-                    for (int j = 0; j < values.Length; j++)
+                    for (int j = 0; j < Math.Min(values.Length, dgv_downloads.Columns.Count); j++)
                     {
-                        dgv_downloads.Rows[rowIndex].Cells[j].Value = values[j];
+                        dgv_downloads.Rows[rowIndex].Cells[j].Value = escaped ? UnescapeCell(values[j]) : values[j];
                     }
 
                     // if the DLPercent is not 100 or 0, then restart the download
@@ -704,11 +710,13 @@ namespace YTPD
 
                 dgv_downloads.Refresh();
                 Console.WriteLine($"Data loaded from {filePath}");
+                return true;
             }
             catch (Exception ex)
             {
                 WriteError(ex.ToString());
                 Console.WriteLine($"Error loading data: {ex.Message}");
+                return false;
             }
         }
 
@@ -795,6 +803,22 @@ namespace YTPD
             // Remove invalid characters entirely
             string validFilename = new string(inputFilename.Where(c => !invalidChars.Contains(c)).ToArray());
             return validFilename;
+        }
+
+        // A path as the output template of yt-dlp: there "%" starts a placeholder and "$" a variable of Windows.
+        // "%%" is the character itself; for "$" it is a placeholder that doesn't exist and has "$" as its replacement.
+        private static string OutputTemplate(string path) => path.Replace("%", "%%").Replace("$", "%(_|$)s");
+
+        // The name of an artist or album as a folder. Windows drops dots and spaces at the end of a folder name, but yt-dlp
+        // replaces them ("R.E.M." -> "R.E.M#"), and the song would be missing where the app looks for it. Without them ".." is
+        // no way out of the download folder either.
+        private string GetValidFolder(string name)
+        {
+            string folder = GetValidFilename(name);
+            while (folder.Length > 0 && (folder[^1] == '.' || char.IsWhiteSpace(folder[^1]))) folder = folder[..^1]; // also the no-break space before a "?"
+            if (folder.Length == 0) return name.Length == 0 ? "" : "_";
+            // names of devices, also with an extension: no folder can have them
+            return Regex.IsMatch(folder, @"^(CON|PRN|AUX|NUL|COM[\d¹²³]|LPT[\d¹²³])(\.|$)", RegexOptions.IgnoreCase) ? "_" + folder : folder;
         }
 
         private void btn_Pause_Click(object sender, EventArgs e)
@@ -1048,7 +1072,7 @@ namespace YTPD
 
         private void label4_Click(object sender, EventArgs e)
         {
-            MessageBox.Show("Paste the address of an artist, an album, a playlist or a song from music.youtube.com, copied from your browser, and click \"+ Add\".\n\nA window shows what is behind the link: tick whole albums or single songs, then click \"Add to list\". Songs that are in the list already are grayed out.", "YouTube Album Downloader", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            MessageBox.Show("Paste the address of an artist, an album, a playlist or a song from music.youtube.com, copied from your browser, and click \"+ Add\".\n\nA window shows what is behind the link: tick whole albums or single songs, then click \"Add to list\". Songs that are in the list already are grayed out.\n\nA song list made by another program (a .json file): drop it on this window, or paste its path here. The songs are looked for on YouTube Music.", "YouTube Album Downloader", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
 
         private void correctArtistToolStripMenuItem_Click(object sender, EventArgs e)

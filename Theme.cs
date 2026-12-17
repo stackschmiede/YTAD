@@ -222,7 +222,7 @@ namespace YTPD
             else
             {
                 FillRound(g, box, radius, hover && enabled ? Colors.ControlHover : Colors.Surface);
-                DrawRound(g, box, radius, enabled ? Colors.FieldStroke : Colors.Line, Px(c, 1f));
+                DrawRound(g, box, radius, enabled ? Colors.FieldStroke : HighContrast ? Colors.TextDisabled : Colors.Line, Px(c, 1f));
             }
             g.SmoothingMode = old;
         }
