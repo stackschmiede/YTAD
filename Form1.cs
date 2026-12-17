@@ -627,8 +627,12 @@ namespace YTPD
             {
                 if (keepSavedList) SetSavedListAside(filePath);
 
+                // first beside it, then in its place: if the app or the computer stops meanwhile, the old list is still there
+                string unfinished = filePath + ".tmp";
+
                 // Create the CSV file and write the header
-                using (var streamWriter = new StreamWriter(filePath, false, Encoding.UTF8))
+                using (var file = new FileStream(unfinished, FileMode.Create, FileAccess.Write))
+                using (var streamWriter = new StreamWriter(file, Encoding.UTF8))
                 {
                     // Write header
                     for (int i = 0; i < dgv_downloads.Columns.Count; i++)
@@ -650,7 +654,11 @@ namespace YTPD
                         }
                         streamWriter.WriteLine();
                     }
+
+                    streamWriter.Flush();
+                    file.Flush(true); // really on the disk, before the old list goes
                 }
+                File.Move(unfinished, filePath, overwrite: true);
 
                 saved = true;
                 Console.WriteLine($"Data saved to {filePath}");
