@@ -97,6 +97,7 @@ For songs another program is missing, for example your music library. It writes 
 * `artist` and `title` are needed. Give the `length` in seconds whenever you know it: without it no song is ticked by itself. `album` and `track` become the folder and the number of the file. With a `link` nothing is looked for
 * `id` can be any text, it comes back in the result
 * Drop the file anywhere on the window or click "Load list", look through the window and click "Add to list", then "Start"
+* You can load the same list again later: what is downloaded is grayed out, and the songs you didn't tick are suggested again, even if YouTube Music doesn't find them this time
 * `<name of the list>.result.json` next to it names for every `id` the `status` (`waiting`, `done`, `failed`, `notFound` or `skipped`), the `file` inside `folder`, the `link`, and the `reason` if there is no file. It is updated while the songs are downloaded
 
 ### Downloading single songs

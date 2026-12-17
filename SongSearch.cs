@@ -26,29 +26,49 @@ namespace YTPD
         // the filters "Songs" and "Videos" of the search page
         private const string OnlySongs = "EgWKAQIIAWoKEAkQBRAKEAMQBA==", OnlyVideos = "EgWKAQIQAWoKEAkQBRAKEAMQBA==";
 
-        // null: YouTube Music couldn't be asked
-        public static async Task<SongMatch?> FindAsync(WantedSong wanted, CancellationToken cancel)
+        // null: YouTube Music couldn't be asked. known = what was found the last time: the results differ from request to request,
+        // so it competes with those of today (and loses if one of them fits as well)
+        public static async Task<SongMatch?> FindAsync(WantedSong wanted, FoundSong? known, CancellationToken cancel)
         {
             var found = new List<FoundSong>();
+            SongMatch BestNow() => Best(wanted, known == null ? found : [.. found, known]);
             string query = wanted.Artist + " " + wanted.Title;
             if (!await Ask(query, OnlySongs, found, cancel)) return null;
-            SongMatch best = Best(wanted, found);
+            SongMatch best = BestNow();
             if (best.Kind == MatchKind.Exact && (wanted.Album.Length == 0 || SameAlbum(wanted.Album, best.Song!.Album))) return best;
 
             if (wanted.Album.Length > 0)
             {
                 if (!await Ask(query + " " + wanted.Album, OnlySongs, found, cancel)) return null;
-                best = Best(wanted, found);
+                best = BestNow();
             }
             if (best.Kind == MatchKind.Exact) return best;
 
             if (!await Ask(query, OnlyVideos, found, cancel)) return null;
-            best = Best(wanted, found);
+            best = BestNow();
             if (wanted.Album.Length == 0 || wanted.Length == 0 || best.Song != null && Math.Abs(best.Song.Length - wanted.Length) <= Close) return best;
 
             // the results differ from request to request: other words may bring up one with the right length
             if (!await Ask(query + " " + wanted.Album, OnlyVideos, found, cancel)) return null;
-            return Best(wanted, found);
+            return BestNow();
+        }
+
+        // what was found the last time, from the result of the list; null if there is nothing or if it couldn't be downloaded
+        public static FoundSong? Known(ListResult.Entry? before)
+        {
+            if (before?.Found is not JObject found || before.Status == ListResult.Failed || !Uri.TryCreate(before.Link, UriKind.Absolute, out Uri? uri)) return null;
+            string id = MusicLinks.Read(uri, before.Link).VideoId;
+            if (id.Length == 0) return null;
+            string Text(string name) => SongList.Text(found, name, 200);
+            bool Is(string name) => found[name] is JValue { Value: true };
+            int length = int.TryParse(Text("length"), NumberStyles.None, CultureInfo.InvariantCulture, out int seconds) ? seconds : 0;
+            return new FoundSong(id, Text("title"), Text("artist"), Text("album"), length, Is("explicit"), Is("video"));
+        }
+
+        // without asking YouTube Music: what was found the last time, if it fits this song
+        public static SongMatch? FromKnown(WantedSong wanted, FoundSong? known)
+        {
+            return known != null && Best(wanted, [known]) is { Song: not null } match ? match : null;
         }
 
         // a link that came with the list or was pasted for the song; null if it isn't the link of a song on YouTube
