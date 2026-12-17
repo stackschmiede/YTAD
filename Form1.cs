@@ -133,9 +133,6 @@ namespace YTPD
                     row.Cells["DL"].Value = "1";
                     currentRun.Add(row);
 
-                    // create artist and album directory (does nothing if they are there)
-                    Directory.CreateDirectory(txt_Dir.Text + "\\" + GetValidFolder(artist) + "\\" + GetValidFolder(album));
-
                     // show the row being used (its color comes from the state, see Form1.Ui.cs)
                     dgv_downloads.FirstDisplayedScrollingRowIndex = row.Index;
 
@@ -151,6 +148,9 @@ namespace YTPD
                         // set the path
                         //fullpath = Path.Combine(txt_Dir.Text + "\\" + GetValidFilename(artist) + "\\" + GetValidFilename(album), songnum + " - " + GetValidFilename(song) + "." + streamInfo.Container);
                         fullpath = SongPath(artist, album, songnum, song);
+
+                        // create artist and album directory (does nothing if they are there)
+                        Directory.CreateDirectory(Path.GetDirectoryName(fullpath)!);
 
                         // does the file already exist? If so, set it as downloaded and move on
                         if (System.IO.File.Exists(fullpath))
@@ -170,8 +170,10 @@ namespace YTPD
                         }
                         string cookieArgs = CookieArgs(row, out string? browser);
                         bool cookieFile = cookieArgs.StartsWith("--cookies ");
-                        // in a file name for yt-dlp "%" starts a placeholder, "%%" is the character itself
-                        string strargument = $"-o \"{fullpath.Replace("%", "%%")}\" -i -t mp3 {JsRuntimeArgs()}{cookieArgs}-- \"{link}\""; // after "--" nothing is an option
+                        // yt-dlp puts the unconverted download under the final name at first. If it is stopped there, the song would
+                        // count as finished the next time, so it gets its name only when yt-dlp is done.
+                        string loading = Path.ChangeExtension(fullpath, ".loading.mp3");
+                        string strargument = $"-o \"{OutputTemplate(loading)}\" -i -t mp3 {JsRuntimeArgs()}{cookieArgs}-- \"{link}\""; // after "--" nothing is an option
 
                     // setup process info
                     var processInfo = new ProcessStartInfo
@@ -238,6 +240,7 @@ namespace YTPD
                     // Final status update (same as your existing code)
                     if (process2.ExitCode == 0)
                     {
+                        if (File.Exists(loading)) File.Move(loading, fullpath, overwrite: true); // if not, the tagging notices it
                         row.Cells["DL"].Value = "100";
                         if (browser != null) workingBrowser = browser;
                         needsSignIn.Remove(row);
@@ -675,6 +678,10 @@ namespace YTPD
                 {
                     string[] values = lines[i].Split('|');
 
+                    // an older version saved a title with a "|" in it: three cells before the title and five behind it are known
+                    if (!escaped && values.Length > dgv_downloads.Columns.Count)
+                        values = [.. values[..3], string.Join('|', values[3..^5]), .. values[^5..]];
+
                     // the list is saved with its empty last row: don't load one more of them every time
                     if (values.All(value => value.Length == 0)) continue;
 
@@ -791,15 +798,20 @@ namespace YTPD
             return validFilename;
         }
 
+        // A path as the output template of yt-dlp: there "%" starts a placeholder and "$" a variable of Windows.
+        // "%%" is the character itself; for "$" it is a placeholder that doesn't exist and has "$" as its replacement.
+        private static string OutputTemplate(string path) => path.Replace("%", "%%").Replace("$", "%(_|$)s");
+
         // The name of an artist or album as a folder. Windows drops dots and spaces at the end of a folder name, but yt-dlp
         // replaces them ("R.E.M." -> "R.E.M#"), and the song would be missing where the app looks for it. Without them ".." is
         // no way out of the download folder either.
         private string GetValidFolder(string name)
         {
-            string folder = GetValidFilename(name).TrimEnd('.', ' ');
+            string folder = GetValidFilename(name);
+            while (folder.Length > 0 && (folder[^1] == '.' || char.IsWhiteSpace(folder[^1]))) folder = folder[..^1]; // also the no-break space before a "?"
             if (folder.Length == 0) return name.Length == 0 ? "" : "_";
             // names of devices, also with an extension: no folder can have them
-            return Regex.IsMatch(folder, @"^(CON|PRN|AUX|NUL|COM\d|LPT\d)(\.|$)", RegexOptions.IgnoreCase) ? "_" + folder : folder;
+            return Regex.IsMatch(folder, @"^(CON|PRN|AUX|NUL|COM[\d¹²³]|LPT[\d¹²³])(\.|$)", RegexOptions.IgnoreCase) ? "_" + folder : folder;
         }
 
         private void btn_Pause_Click(object sender, EventArgs e)
