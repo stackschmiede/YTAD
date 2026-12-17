@@ -267,6 +267,74 @@ namespace YTPD
         }
     }
 
+    // Thin progress bar in the theme colors, like the bars in the list. It is still a ProgressBar, so screen readers
+    // and UI Automation read its value. Running = how long it takes isn't known: a short piece moves from left to right.
+    internal sealed class ThemedProgressBar : ProgressBar
+    {
+        private const float Piece = 0.3f; // length of the moving piece, part of the width
+        private readonly System.Windows.Forms.Timer runner = new() { Interval = 30 };
+        private bool running;
+        private float offset; // left edge of the moving piece, from -Piece to 1
+
+        public ThemedProgressBar()
+        {
+            SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
+            runner.Tick += (_, _) => { offset = offset >= 1f ? -Piece : offset + 0.015f; Invalidate(); };
+        }
+
+        [DefaultValue(false)]
+        public bool Running
+        {
+            get => running;
+            set { running = value; offset = -Piece; UpdateRunner(); Invalidate(); }
+        }
+
+        // shows "done of total", for work in known steps
+        public void ShowSteps(int done, int total)
+        {
+            Running = false;
+            Maximum = Math.Max(1, total);
+            Value = Math.Clamp(done, 0, Maximum);
+            Invalidate();
+        }
+
+        protected override void OnVisibleChanged(EventArgs e) { UpdateRunner(); base.OnVisibleChanged(e); }
+
+        // the timer only ticks while the piece is visible and moving
+        private void UpdateRunner() => runner.Enabled = running && Visible;
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing) runner.Dispose();
+            base.Dispose(disposing);
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            var c = Theme.Colors;
+            var g = e.Graphics;
+            g.Clear(Parent?.BackColor ?? c.Window);
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+
+            var bar = ClientRectangle;
+            float radius = bar.Height / 2f;
+            Theme.FillRound(g, bar, radius, c.Track);
+            RectangleF fill;
+            if (running)
+            {
+                float left = Math.Max(0f, offset) * bar.Width;
+                float right = Math.Min(1f, offset + Piece) * bar.Width;
+                fill = new RectangleF(bar.X + left, bar.Y, right - left, bar.Height);
+            }
+            else
+            {
+                float part = Maximum > Minimum ? (float)(Value - Minimum) / (Maximum - Minimum) : 0f;
+                fill = new RectangleF(bar.X, bar.Y, part * bar.Width, bar.Height);
+            }
+            if (fill.Width >= 1f) Theme.FillRound(g, fill, Math.Min(radius, fill.Width / 2f), c.Accent);
+        }
+    }
+
     // List without row headers and vertical lines: whole rows, hover, own focus frame, dark scroll bars.
     // Check box columns are drawn like ThemedCheckBox.
     internal sealed class ThemedGrid : DataGridView

@@ -32,6 +32,7 @@
             label1 = new Label();
             txt_URL = new ThemedTextBox();
             btn_GetAlbum = new ThemedButton();
+            bar_adding = new ThemedProgressBar();
             card_downloads = new CardPanel();
             dgv_downloads = new ThemedGrid();
             Artist = new DataGridViewTextBoxColumn();
@@ -132,6 +133,15 @@
             btn_URLHelp.TabIndex = 4;
             btn_URLHelp.Text = "?";
             btn_URLHelp.Click += label4_Click;
+            //
+            // bar_adding
+            //
+            bar_adding.AccessibleName = "Adding songs";
+            bar_adding.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            bar_adding.Location = new Point(76, 42);
+            bar_adding.Name = "bar_adding";
+            bar_adding.Size = new Size(792, 3);
+            bar_adding.Visible = false;
             //
             // label2
             //
@@ -345,7 +355,7 @@
             btn_Resume.Name = "btn_Resume";
             btn_Resume.Size = new Size(104, 28);
             btn_Resume.TabIndex = 17;
-            btn_Resume.Text = "Resume";
+            btn_Resume.Text = "Start";
             btn_Resume.Click += btn_Resume_Click;
             //
             // btn_ClearFinished
@@ -483,6 +493,7 @@
             Controls.Add(label2);
             Controls.Add(card_downloads);
             Controls.Add(btn_GetAlbum);
+            Controls.Add(bar_adding);
             Controls.Add(txt_URL);
             Controls.Add(label1);
             MinimumSize = new Size(818, 497);
@@ -503,6 +514,7 @@
         private Label label1;
         private ThemedTextBox txt_URL;
         private ThemedButton btn_GetAlbum;
+        private ThemedProgressBar bar_adding;
         private CardPanel card_downloads;
         private ThemedGrid dgv_downloads;
         private Label label2;

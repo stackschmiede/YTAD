@@ -24,10 +24,12 @@
 * "Clear finished" removes the finished songs from the list in one click. Open and failed songs stay, and the files stay in your download folder ("Clear Data" in the right-click menu still empties the whole list)
 * A finished song whose file you deleted, moved or renamed disappears from the list right away. If the download folder itself is missing, for example because the USB drive is unplugged, the list stays as it is
 * Songs that need your YouTube login work again: for signed-in downloads YouTube now wants a JavaScript challenge solved, and yt-dlp needs [Deno](https://deno.com/) or Node.js for that. The release ZIP contains Deno. Without it (when you build the app yourself), yt-dlp finds an installed Deno by itself, the app passes an installed Node.js on to it, and it tells you if neither is there
-* "Resume" also takes the failed songs again when no other song is waiting. Before, it did nothing in that case, and you had to find "Restart Broken Downloads" in the right-click menu
+* "Start" (after a pause: "Resume") also takes the failed songs again when no other song is waiting. Before, it did nothing in that case, and you had to find "Restart Broken Downloads" in the right-click menu
 * The app tells you what went wrong. The message at the end names the reason for every failed song (not available on YouTube, refused by YouTube, no connection ...), and a click on a failed song shows it in the status bar. If something would make song after song fail (ffmpeg or yt-dlp.exe missing, no internet connection, three songs in a row failing the same way), the list pauses with a message that says what to do
 * A song that is not available on YouTube no longer pauses the whole list. It is named in the message at the end
 * "+ Album" and "+ Artist" say why nothing was added (no link, a link without songs, no connection) instead of doing nothing, and "+ Album" shows that it is working
+* While "+ Album" or "+ Artist" adds songs, a thin bar under the link shows that it is working. "+ Artist" reads the albums one after the other ("Reading album 2 of 5..."), so their songs come in album by album, and the message at the end comes when all of them are in the list. Before, the songs popped up in any order after the message
+* The button says "Start" when nothing was started yet, and "Resume" only after the downloads were paused
 * Runs on .NET 10 instead of .NET 8, which gets no more security updates since November 2026. The release ZIP already contains it
 
 ## About
@@ -67,7 +69,7 @@ View a video tutorial here: [https://krehnsolutions.com/ytadtutorial.php](https:
 4. Paste the URL in YouTube Album Downloader at the top
 5. Click "+ Album"
 
-Press "Resume" to begin downloading music. Subdirectories will include one subdirectory for each artist, a subdirectory for each album, and finally, the mp3s will be listed by track number and song name. Tags will be automatically applied based on the artist, album, song, and song number pulled.For example: "C:\Downloads\Lord Krehn\A Haunting at Dawn\3 - The Wretching Hour.mp3"
+Press "Start" to begin downloading music. Subdirectories will include one subdirectory for each artist, a subdirectory for each album, and finally, the mp3s will be listed by track number and song name. Tags will be automatically applied based on the artist, album, song, and song number pulled.For example: "C:\Downloads\Lord Krehn\A Haunting at Dawn\3 - The Wretching Hour.mp3"
 
 ## Prerequisites
 

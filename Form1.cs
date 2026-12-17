@@ -814,6 +814,7 @@ namespace YTPD
             //timer_convert.Enabled = false;
             timer_tag.Enabled = false;
             btn_Pause.Visible = false;
+            btn_Resume.Text = "Resume"; // "Start" until the downloads were paused once
             btn_Resume.Visible = true;
         }
 
@@ -827,12 +828,16 @@ namespace YTPD
             {
                 ytDlpUpdated = true;
                 btn_Resume.Enabled = false;
+                await WaitUntilNotAdding(); // an album being read would break, too (Form1.Adding.cs)
+                if (IsDisposed) return;
+                updatingYtDlp = true;
                 btn_GetAlbum.Enabled = false;
                 lbl_status.Text = "Updating yt-dlp...";
 
                 await UpdateYtDlp();
                 if (IsDisposed) return; // closed in the meantime
 
+                updatingYtDlp = false;
                 lbl_status.Text = "";
                 btn_Resume.Enabled = true;
                 btn_GetAlbum.Enabled = true;
@@ -859,6 +864,7 @@ namespace YTPD
                 isPaused = true;
                 timer1.Enabled = false;
                 btn_Pause.Visible = false;
+                btn_Resume.Text = "Resume";
                 btn_Resume.Visible = true;
 
                 MessageBox.Show("Your progress is saving. I will pause progress and attempt to close again in [5] seconds.", "Close Error", MessageBoxButtons.OK, MessageBoxIcon.Warning);
@@ -995,7 +1001,7 @@ namespace YTPD
 
         }
 
-        private void button3_Click_2(object sender, EventArgs e)
+        private async void button3_Click_2(object sender, EventArgs e)
         {
             Form frm = new frmArtist(txt_URL.Text);
             frm.Show();
@@ -1008,7 +1014,6 @@ namespace YTPD
 
             // I'm storing the list of albums in settings because I'm an idiot with cross-form functionality
             string album = Properties.Settings.Default.AlbumData;
-            Int16 albumcount = 0;
 
             // if the user quit the form or there's nothing to process...
             if (album == "END" || album.Length == 0)
@@ -1017,37 +1022,12 @@ namespace YTPD
                 return;
             }
 
-            // if only one album
-            if (!album.Contains(";"))
-            {
-                GetAlbumInfo2Async(album);
-                albumcount++;
-            }
-            else // multiple albums
-            {
-                string[] albums = album.Split(';');
-                foreach (string s in albums)
-                {
-                    // this is loading the pulled album from YouTube, which is not the same as the playlist
-                    // WebView21 will find the redirect page and get the actual playlist URL
-                    webView21.Source = new Uri(s);
+            // "+ Album" may have started while the window was open: one after the other
+            while (!CanAdd && !IsDisposed) await Task.Delay(200);
+            if (IsDisposed) return;
 
-                    while (albumURL.Length == 0)
-                    {
-                        // wait for the webview to load the redirect page
-                        Application.DoEvents();
-                    }
-
-                    // we found it! Time to process it
-                    GetAlbumInfo2Async(albumURL);
-                    albumURL = "";
-                    albumcount++;
-                }
-            }
-
-            txt_URL.Text = "";
-            MessageBox.Show("Completed processing " + albumcount.ToString() + " albums.", "Bulk Album Additions", MessageBoxButtons.OK, MessageBoxIcon.Information);
-            btn_GetArtist.Enabled = true;
+            // one after the other, with a bar under the link (Form1.Adding.cs)
+            await AddArtistAlbums(album.Split(';'));
         }
 
         private void webView21_NavigationCompleted(object sender, Microsoft.Web.WebView2.Core.CoreWebView2NavigationCompletedEventArgs e)
