@@ -20,6 +20,7 @@ namespace YTPD
             if (version.Contains('-')) Text = "YouTube Album Downloader v" + version;
 
             var tip = Theme.CreateToolTip(components);
+            tip.SetToolTip(btn_LoadList, "Add the songs of a list made by another program (a .json file). You can also drop the file on this window.");
             tip.SetToolTip(btn_URLHelp, "What to paste here");
             tip.SetToolTip(btn_CookieHelp, "How cookies work");
             tip.SetToolTip(btn_ForgetCookies, "Forget the cookie file. Without one, \"Use Cookies\" takes the YouTube login of your browser.");

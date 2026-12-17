@@ -31,6 +31,7 @@
             components = new System.ComponentModel.Container();
             label1 = new Label();
             txt_URL = new ThemedTextBox();
+            btn_LoadList = new ThemedButton();
             btn_Add = new ThemedButton();
             bar_adding = new ThemedProgressBar();
             card_downloads = new CardPanel();
@@ -95,10 +96,19 @@
             txt_URL.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
             txt_URL.Location = new Point(76, 12);
             txt_URL.Name = "txt_URL";
-            txt_URL.PlaceholderText = "Paste a YouTube Music link (artist, album, playlist, song) or drop a song list here";
-            txt_URL.Size = new Size(640, 28);
+            txt_URL.PlaceholderText = "Paste a YouTube Music link: artist, album, playlist or song";
+            txt_URL.Size = new Size(522, 28);
             txt_URL.TabIndex = 1;
             txt_URL.TextChanged += txt_URL_TextChanged;
+            //
+            // btn_LoadList
+            //
+            btn_LoadList.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            btn_LoadList.Location = new Point(604, 12);
+            btn_LoadList.Name = "btn_LoadList";
+            btn_LoadList.Size = new Size(112, 28);
+            btn_LoadList.TabIndex = 2;
+            btn_LoadList.Text = "Load list";
             //
             // btn_Add
             //
@@ -107,7 +117,7 @@
             btn_Add.Location = new Point(722,12);
             btn_Add.Name = "btn_Add";
             btn_Add.Size = new Size(112, 28);
-            btn_Add.TabIndex = 2;
+            btn_Add.TabIndex = 3;
             btn_Add.Text = "+ Add";
             btn_Add.Click += btn_Add_Click;
             //
@@ -240,7 +250,7 @@
             dgv_downloads.AccessibleName = "Downloads";
             dgv_downloads.Columns.AddRange(new DataGridViewColumn[] { Artist, Album, SongNum, Song, Duration, Link, DL, Tagged, Converted });
             dgv_downloads.Dock = DockStyle.Fill;
-            dgv_downloads.EmptyText = "No songs yet. Paste a YouTube Music album or artist URL above, then click \"+ Album\" or \"+ Artist\".";
+            dgv_downloads.EmptyText = "No songs yet. Paste a YouTube Music link above and click \"+ Add\", or drop a song list (.json) here.";
             dgv_downloads.Location = new Point(0, 0);
             dgv_downloads.Name = "dgv_downloads";
             dgv_downloads.Size = new Size(856, 352);
@@ -480,6 +490,7 @@
             Controls.Add(txt_Dir);
             Controls.Add(label2);
             Controls.Add(card_downloads);
+            Controls.Add(btn_LoadList);
             Controls.Add(btn_Add);
             Controls.Add(bar_adding);
             Controls.Add(txt_URL);
@@ -501,6 +512,7 @@
 
         private Label label1;
         private ThemedTextBox txt_URL;
+        private ThemedButton btn_LoadList;
         private ThemedButton btn_Add;
         private ThemedProgressBar bar_adding;
         private CardPanel card_downloads;

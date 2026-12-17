@@ -54,10 +54,9 @@ namespace YTPD
             txt_Dir.Text = Properties.Settings.Default.Directory;
             chk_Cookies.Checked = Properties.Settings.Default.UseCookies;
             UpdateCookieUi();
-            bool loaded = LoadCSVIntoDataGridView();
-            RemoveMissingSongs();
-            LoadOpenLists(loaded);
-            UpdateResults();
+            string problem = LoadCSVIntoDataGridView();
+            if (problem.Length == 0) ListLoaded(true);
+            else Shown += (_, _) => AskForSavedList(problem); // not yet: the window isn't there
         }
 
         // called by timer1_Tick (Form1.Errors.cs), which reports what goes wrong in here
@@ -616,16 +615,24 @@ namespace YTPD
             }
         }
 
-        private void SaveDataGridViewToCSV()
+        // false: it can't be written
+        private bool SaveDataGridViewToCSV()
         {
-            if (isSaving == true) return; //no sense saving if it's already trying
+            if (isSaving == true) return true; //no sense saving if it's already trying
             string filePath = Application.StartupPath + "\\grid.dat";
             isSaving = true;
+            bool saved = false;
 
             try
             {
+                if (keepSavedList) SetSavedListAside(filePath);
+
+                // first beside it, then in its place: if the app or the computer stops meanwhile, the old list is still there
+                string unfinished = filePath + ".tmp";
+
                 // Create the CSV file and write the header
-                using (var streamWriter = new StreamWriter(filePath, false, Encoding.UTF8))
+                using (var file = new FileStream(unfinished, FileMode.Create, FileAccess.Write))
+                using (var streamWriter = new StreamWriter(file, Encoding.UTF8))
                 {
                     // Write header
                     for (int i = 0; i < dgv_downloads.Columns.Count; i++)
@@ -647,8 +654,13 @@ namespace YTPD
                         }
                         streamWriter.WriteLine();
                     }
-                }
 
+                    streamWriter.Flush();
+                    file.Flush(true); // really on the disk, before the old list goes
+                }
+                File.Move(unfinished, filePath, overwrite: true);
+
+                saved = true;
                 Console.WriteLine($"Data saved to {filePath}");
             }
             catch (Exception ex)
@@ -661,15 +673,17 @@ namespace YTPD
                 isSaving = false;
             }
             UpdateResults(); // of song lists, see Form1.Import.cs
+            return saved;
         }
 
-        // false: there is a saved list, but it can't be read
-        private bool LoadCSVIntoDataGridView()
+        // "" or why the saved list can't be read
+        private string LoadCSVIntoDataGridView()
         {
             string filePath = Application.StartupPath + "\\grid.dat";
             dgv_downloads.Rows.Clear();
+            keepSavedList = false;
 
-            if (!System.IO.File.Exists(filePath)) return true;
+            if (!System.IO.File.Exists(filePath)) return "";
 
             try
             {
@@ -710,13 +724,14 @@ namespace YTPD
 
                 dgv_downloads.Refresh();
                 Console.WriteLine($"Data loaded from {filePath}");
-                return true;
+                return "";
             }
             catch (Exception ex)
             {
+                keepSavedList = true;
                 WriteError(ex.ToString());
                 Console.WriteLine($"Error loading data: {ex.Message}");
-                return false;
+                return ex.Message;
             }
         }
 
@@ -1001,8 +1016,8 @@ namespace YTPD
 
         private void saveTableToolStripMenuItem_Click(object sender, EventArgs e)
         {
-            SaveDataGridViewToCSV();
-            MessageBox.Show("Your data has been saved!", "YouTube Album Downloader", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            if (SaveDataGridViewToCSV()) MessageBox.Show("Your data has been saved!", "YouTube Album Downloader", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            else MessageBox.Show("Your data couldn't be saved. The reason is in error.log.", "YouTube Album Downloader", MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
 
         private void WriteError(string msg)
@@ -1072,7 +1087,7 @@ namespace YTPD
 
         private void label4_Click(object sender, EventArgs e)
         {
-            MessageBox.Show("Paste the address of an artist, an album, a playlist or a song from music.youtube.com, copied from your browser, and click \"+ Add\".\n\nA window shows what is behind the link: tick whole albums or single songs, then click \"Add to list\". Songs that are in the list already are grayed out.\n\nA song list made by another program (a .json file): drop it on this window, or paste its path here. The songs are looked for on YouTube Music.", "YouTube Album Downloader", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            MessageBox.Show("Paste the address of an artist, an album, a playlist or a song from music.youtube.com, copied from your browser, and click \"+ Add\".\n\nA window shows what is behind the link: tick whole albums or single songs, then click \"Add to list\". Songs that are in the list already are grayed out.\n\nA song list made by another program (a .json file): drop it anywhere on this window, or click \"Load list\". The songs are looked for on YouTube Music.", "YouTube Album Downloader", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
 
         private void correctArtistToolStripMenuItem_Click(object sender, EventArgs e)

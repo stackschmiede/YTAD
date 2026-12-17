@@ -245,6 +245,16 @@ namespace YTPD
     // Card with rounded corners around a list
     internal sealed class CardPanel : Panel
     {
+        private bool highlight;
+
+        // a frame in the accent color: something can be dropped here
+        [DefaultValue(false)]
+        public bool Highlight
+        {
+            get => highlight;
+            set { highlight = value; Invalidate(); }
+        }
+
         public CardPanel()
         {
             SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
@@ -264,7 +274,7 @@ namespace YTPD
             g.SmoothingMode = SmoothingMode.AntiAlias;
             float radius = Theme.Px(this, 8f);
             Theme.FillRound(g, ClientRectangle, radius, c.Surface);
-            Theme.DrawRound(g, ClientRectangle, radius, c.Line, Theme.Px(this, 1f));
+            Theme.DrawRound(g, ClientRectangle, radius, highlight ? c.Accent : c.Line, Theme.Px(this, highlight ? 2f : 1f));
         }
     }
 

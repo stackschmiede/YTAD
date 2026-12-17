@@ -2,9 +2,10 @@ using YTPD.Properties;
 
 namespace YTPD
 {
-    // A song list (SongList.cs) dropped on the window, or its path in the link field and "+ Add": the window frmImport looks for
-    // the songs on YouTube Music, the ticked ones come into the list under the names of the song list. What became of every song
-    // is written next to it ("<list>.result.json") and kept up to date while the songs are downloaded, also after a restart.
+    // A song list (SongList.cs) dropped on the window, chosen with "Load list", or its path in the link field and "+ Add": the
+    // window frmImport looks for the songs on YouTube Music, the ticked ones come into the list under the names of the song list.
+    // What became of every song is written next to it ("<list>.result.json") and kept up to date while the songs are downloaded,
+    // also after a restart.
     public partial class Form1
     {
         private readonly List<ListResult> results = new(); // lists with songs that aren't finished
@@ -13,15 +14,45 @@ namespace YTPD
 
         private void InitImport()
         {
-            AllowDrop = true;
-            DragEnter += (_, e) => e.Effect = CanAdd && DroppedFile(e) != null ? DragDropEffects.Copy : DragDropEffects.None;
+            AllowDrop = true; // also for everything in the window
+            DragEnter += (_, e) =>
+            {
+                bool usable = CanAdd && DroppedFile(e) != null;
+                e.Effect = usable ? DragDropEffects.Copy : DragDropEffects.None;
+                ShowDropHint(usable);
+            };
+            DragLeave += (_, _) => ShowDropHint(false);
             DragDrop += (_, e) =>
             {
-                if (!CanAdd || DroppedFile(e) is not string file) return;
-                txt_URL.Text = file;
-                BeginInvoke(() => btn_Add.PerformClick()); // not in here: the Explorer waits until this is over
+                ShowDropHint(false);
+                if (DroppedFile(e) is string file) BeginInvoke(() => OpenList(file)); // not in here: the Explorer waits until this is over
             };
+            btn_LoadList.Click += (_, _) => ChooseList();
+            btn_Add.EnabledChanged += (_, _) => btn_LoadList.Enabled = btn_Add.Enabled;
             FormClosed += (_, _) => UpdateResults();
+        }
+
+        // while a file is held over the window: a frame around the list, and what happens if it is dropped
+        private void ShowDropHint(bool on)
+        {
+            if (card_downloads.Highlight == on) return;
+            card_downloads.Highlight = on;
+            if (on) ShowStatus("Drop the song list to look for its songs on YouTube Music.");
+            else timer_count_Tick(this, EventArgs.Empty);
+        }
+
+        private void ChooseList()
+        {
+            using var dialog = new OpenFileDialog { Title = "Choose a song list", Filter = "Song lists (*.json)|*.json|All files (*.*)|*.*" };
+            if (dialog.ShowDialog(this) == DialogResult.OK) OpenList(dialog.FileName);
+        }
+
+        // the path stays in the link field until the songs are added: "+ Add" tries it again
+        private void OpenList(string file)
+        {
+            if (!CanAdd) return;
+            txt_URL.Text = file;
+            btn_Add.PerformClick();
         }
 
         private static string? DroppedFile(DragEventArgs e) => e.Data?.GetData(DataFormats.FileDrop) is string[] { Length: 1 } files ? files[0] : null;
