@@ -1087,7 +1087,7 @@ namespace YTPD
 
         private void label4_Click(object sender, EventArgs e)
         {
-            MessageBox.Show("Paste the address of an artist, an album, a playlist or a song from music.youtube.com, copied from your browser, and click \"+ Add\".\n\nA window shows what is behind the link: tick whole albums or single songs, then click \"Add to list\". Songs that are in the list already are grayed out.\n\nA song list made by another program (a .json file): drop it on this window, or paste its path here. The songs are looked for on YouTube Music.", "YouTube Album Downloader", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            MessageBox.Show("Paste the address of an artist, an album, a playlist or a song from music.youtube.com, copied from your browser, and click \"+ Add\".\n\nA window shows what is behind the link: tick whole albums or single songs, then click \"Add to list\". Songs that are in the list already are grayed out.\n\nA song list made by another program (a .json file): drop it anywhere on this window, or click \"Load list\". The songs are looked for on YouTube Music.", "YouTube Album Downloader", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
 
         private void correctArtistToolStripMenuItem_Click(object sender, EventArgs e)
