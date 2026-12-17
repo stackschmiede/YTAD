@@ -15,9 +15,8 @@
 * yt-dlp is no longer updated while a download is running, which could break that download
 * "DL %" only shows 100 when the song is also converted to MP3
 * The first error is no longer missing in `error.log`, and the log no longer fills up with the same message every second
-* In the "+ Artist" window, an album that you uncheck and check again is no longer skipped, and "Process" with no album selected no longer crashes
 * An age-restricted song no longer pauses the whole list when you don't use cookies. It is marked as failed, the other songs go on, and the message at the end tells you that it needs the cookies of a signed-in account
-* "+ Artist" also works in the EU and in countries where YouTube is not in English. Before, YouTube answered with its cookie consent page or in the local language, and the list stayed empty or showed only the albums of the top songs
+* The link of an artist also works in the EU and in countries where YouTube is not in English. Before, YouTube answered with its cookie consent page or in the local language, and the list stayed empty or showed only the albums of the top songs
 * The cookie file can be in any folder and have spaces in its name. Before, it was only found next to the app, and a name with a space broke the download
 * No cookie file needed: with "Use Cookies" ticked and no cookie file chosen, the app finds your browsers by itself and lets yt-dlp take your YouTube login (`--cookies-from-browser`), but only for a song that YouTube refuses without one (age-restricted, "confirm you're not a bot"). The app itself never opens your browser's data. Firefox works best: on Windows, Chrome and Edge don't let other programs read their login, so with them you still need a cookie file. If "Use Cookies" is off, the message at the end offers this for the age-restricted songs. A chosen cookie file is used for every song as before, and the "×" next to it forgets it. YouTube may block accounts that download a lot, so a second account is a good idea
 * A new look that follows the light or dark mode of Windows (and high contrast). The list shows a progress bar and a status for every song: Queued, Downloading, Converting, Tagging, Done or Failed. All buttons can be reached with the keyboard and show where the focus is
@@ -27,9 +26,15 @@
 * "Start" (after a pause: "Resume") also takes the failed songs again when no other song is waiting. Before, it did nothing in that case, and you had to find "Restart Broken Downloads" in the right-click menu
 * The app tells you what went wrong. The message at the end names the reason for every failed song (not available on YouTube, refused by YouTube, no connection ...), and a click on a failed song shows it in the status bar. If something would make song after song fail (ffmpeg or yt-dlp.exe missing, no internet connection, three songs in a row failing the same way), the list pauses with a message that says what to do
 * A song that is not available on YouTube no longer pauses the whole list. It is named in the message at the end
-* "+ Album" and "+ Artist" say why nothing was added (no link, a link without songs, no connection) instead of doing nothing, and "+ Album" shows that it is working
-* While "+ Album" or "+ Artist" adds songs, a thin bar under the link shows that it is working. "+ Artist" reads the albums one after the other ("Reading album 2 of 5..."), so their songs come in album by album, and the message at the end comes when all of them are in the list. Before, the songs popped up in any order after the message
+* "+ Add" says why nothing was added (no link, a link without songs, no connection) instead of doing nothing
+* While "+ Add" reads a link or adds songs, a thin bar under the link shows that it is working. Albums of an artist are read one after the other ("Reading album 2 of 5..."), so their songs come in album by album, and the message at the end comes when all of them are in the list. Before, the songs popped up in any order after the message
 * The button says "Start" when nothing was started yet, and "Resume" only after the downloads were paused
+* One button "+ Add" instead of "+ Album" and "+ Artist", for every kind of link. It opens a window with what is behind the link:
+  * an artist: the albums, singles and EPs on the left (tick whole albums), the songs of the clicked album on the right (tick single songs). Nothing is ticked at first, "All albums" ticks the whole discography. Before, singles and EPs were missing
+  * an album or a playlist: its songs, all ticked. Untick the ones you don't want
+  * a song: the songs of its album, with only this song ticked. A song whose album YouTube Music doesn't name goes into the folder "Singles" of its artist. A song from a YouTube mix adds only this song, not the hundreds of songs of the mix
+
+  Songs that are in the list already are grayed out, so nothing is added twice. "Add to list" puts the ticked songs into the list, and "Start" downloads them as before
 * Runs on .NET 10 instead of .NET 8, which gets no more security updates since November 2026. The release ZIP already contains it
 
 ## About
@@ -59,7 +64,7 @@ View a video tutorial here: [https://krehnsolutions.com/ytadtutorial.php](https:
 2. Find an artist and click on their artist page
 3. Copy the URL
 4. Paste the URL in YouTube Album Downloader at the top
-5. Click "+ Artist"
+5. Click "+ Add", tick the albums you want (or click an album and tick single songs), then click "Add to list"
 
 ### Downloading a single album
 
@@ -67,7 +72,13 @@ View a video tutorial here: [https://krehnsolutions.com/ytadtutorial.php](https:
 2. Find the album you want to download
 3. Copy the URL
 4. Paste the URL in YouTube Album Downloader at the top
-5. Click "+ Album"
+5. Click "+ Add", then "Add to list" (all songs are ticked)
+
+### Downloading single songs
+
+1. Open a song on [https://music.youtube.com](https://music.youtube.com) and copy the URL, or open its album and copy that URL
+2. Paste the URL in YouTube Album Downloader at the top and click "+ Add"
+3. Tick the songs you want and click "Add to list"
 
 Press "Start" to begin downloading music. Subdirectories will include one subdirectory for each artist, a subdirectory for each album, and finally, the mp3s will be listed by track number and song name. Tags will be automatically applied based on the artist, album, song, and song number pulled.For example: "C:\Downloads\Lord Krehn\A Haunting at Dawn\3 - The Wretching Hour.mp3"
 

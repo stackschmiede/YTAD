@@ -31,7 +31,8 @@ public static class YouTubeMusicExtractor
     // what yt-dlp wrote to its error output during the last call (empty if nothing)
     public static string LastError { get; private set; } = "";
 
-    public static async Task<List<Song>> ExtractSongsAsync(string albumUrl, string ytDlpPath = "yt-dlp")
+    // firstOnly: only the first song of the list (a mix of YouTube has hundreds)
+    public static async Task<List<Song>> ExtractSongsAsync(string albumUrl, string ytDlpPath = "yt-dlp", bool firstOnly = false)
     {
         var songs = new List<Song>();
         LastError = "";
@@ -47,7 +48,7 @@ public static class YouTubeMusicExtractor
         var startInfo = new ProcessStartInfo
         {
             FileName = ytDlpPath,
-            Arguments = $"--dump-single-json --flat-playlist -- \"{albumUrl}\"", // after "--" nothing is an option
+            Arguments = $"--dump-single-json --flat-playlist {(firstOnly ? "-I 1 " : "")}-- \"{albumUrl}\"", // after "--" nothing is an option
             RedirectStandardOutput = true,
             RedirectStandardError = true,
             UseShellExecute = false,
