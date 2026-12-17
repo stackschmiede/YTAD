@@ -54,10 +54,9 @@ namespace YTPD
             txt_Dir.Text = Properties.Settings.Default.Directory;
             chk_Cookies.Checked = Properties.Settings.Default.UseCookies;
             UpdateCookieUi();
-            bool loaded = LoadCSVIntoDataGridView();
-            RemoveMissingSongs();
-            LoadOpenLists(loaded);
-            UpdateResults();
+            string problem = LoadCSVIntoDataGridView();
+            if (problem.Length == 0) ListLoaded(true);
+            else Shown += (_, _) => AskForSavedList(problem); // not yet: the window isn't there
         }
 
         // called by timer1_Tick (Form1.Errors.cs), which reports what goes wrong in here
@@ -616,14 +615,18 @@ namespace YTPD
             }
         }
 
-        private void SaveDataGridViewToCSV()
+        // false: it can't be written
+        private bool SaveDataGridViewToCSV()
         {
-            if (isSaving == true) return; //no sense saving if it's already trying
+            if (isSaving == true) return true; //no sense saving if it's already trying
             string filePath = Application.StartupPath + "\\grid.dat";
             isSaving = true;
+            bool saved = false;
 
             try
             {
+                if (keepSavedList) SetSavedListAside(filePath);
+
                 // Create the CSV file and write the header
                 using (var streamWriter = new StreamWriter(filePath, false, Encoding.UTF8))
                 {
@@ -649,6 +652,7 @@ namespace YTPD
                     }
                 }
 
+                saved = true;
                 Console.WriteLine($"Data saved to {filePath}");
             }
             catch (Exception ex)
@@ -661,15 +665,17 @@ namespace YTPD
                 isSaving = false;
             }
             UpdateResults(); // of song lists, see Form1.Import.cs
+            return saved;
         }
 
-        // false: there is a saved list, but it can't be read
-        private bool LoadCSVIntoDataGridView()
+        // "" or why the saved list can't be read
+        private string LoadCSVIntoDataGridView()
         {
             string filePath = Application.StartupPath + "\\grid.dat";
             dgv_downloads.Rows.Clear();
+            keepSavedList = false;
 
-            if (!System.IO.File.Exists(filePath)) return true;
+            if (!System.IO.File.Exists(filePath)) return "";
 
             try
             {
@@ -710,13 +716,14 @@ namespace YTPD
 
                 dgv_downloads.Refresh();
                 Console.WriteLine($"Data loaded from {filePath}");
-                return true;
+                return "";
             }
             catch (Exception ex)
             {
+                keepSavedList = true;
                 WriteError(ex.ToString());
                 Console.WriteLine($"Error loading data: {ex.Message}");
-                return false;
+                return ex.Message;
             }
         }
 
@@ -1001,8 +1008,8 @@ namespace YTPD
 
         private void saveTableToolStripMenuItem_Click(object sender, EventArgs e)
         {
-            SaveDataGridViewToCSV();
-            MessageBox.Show("Your data has been saved!", "YouTube Album Downloader", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            if (SaveDataGridViewToCSV()) MessageBox.Show("Your data has been saved!", "YouTube Album Downloader", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            else MessageBox.Show("Your data couldn't be saved. The reason is in error.log.", "YouTube Album Downloader", MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
 
         private void WriteError(string msg)

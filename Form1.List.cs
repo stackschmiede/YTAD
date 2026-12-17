@@ -46,6 +46,34 @@ namespace YTPD
             return Regex.Replace(value, @"\\(.)", match => match.Groups[1].Value switch { "p" => "|", "r" => "\r", "n" => "\n", var other => other });
         }
 
+        private bool keepSavedList; // grid.dat couldn't be read: the next save must not overwrite it
+
+        // The list of the last time is there, but it can't be read, e.g. because another program has it open.
+        private void AskForSavedList(string problem)
+        {
+            while (problem.Length > 0)
+            {
+                DialogResult answer = MessageBox.Show(this, "The saved list can't be read:\n" + problem + "\n\nTry again? Otherwise the list starts empty, and the saved one is kept next to the app as \"grid-<date>.dat\".", AppTitle, MessageBoxButtons.RetryCancel, MessageBoxIcon.Warning);
+                if (answer != DialogResult.Retry) break;
+                problem = LoadCSVIntoDataGridView();
+            }
+            ListLoaded(problem.Length == 0);
+        }
+
+        private void ListLoaded(bool loaded)
+        {
+            RemoveMissingSongs();
+            LoadOpenLists(loaded);
+            UpdateResults();
+        }
+
+        // renames it; if that fails too (still in use), the exception keeps the caller from writing a new one
+        private void SetSavedListAside(string filePath)
+        {
+            if (File.Exists(filePath)) File.Move(filePath, Path.Combine(Application.StartupPath, $"grid-{DateTime.Now:yyyy-MM-dd-HHmmss}.dat"));
+            keepSavedList = false;
+        }
+
         // removes the matching songs from the list (the files stay) and saves the list if anything changed
         private void RemoveSongs(Func<DataGridViewRow, bool> match)
         {

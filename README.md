@@ -38,6 +38,7 @@
 * "+ Add" also takes a list of songs made by another program (a `.json` file): drop it on the window or paste its path. The app looks for every song on YouTube Music and shows what it found. Songs with the same title, artist and length are ticked, for the others you decide: listen, tick, or paste another link. The files get the names of your list, and a second file next to the list says what became of every song. See [Adding songs from a list](#adding-songs-from-a-list)
 * MP3s are saved in the best quality (VBR, about 250 kbit/s) instead of about 130 kbit/s. The files are bigger. They can't sound better than what YouTube has, but less of it is lost
 * A title with a "|" no longer breaks the saved list, and artists or albums that end with a dot ("R.E.M.") no longer fail
+* If the saved list can't be read when the app starts (another program has it open), the app asks instead of starting with an empty list and saving over it
 * Runs on .NET 10 instead of .NET 8, which gets no more security updates since November 2026. The release ZIP already contains it
 
 ## About
