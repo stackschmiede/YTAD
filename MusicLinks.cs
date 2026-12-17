@@ -78,26 +78,36 @@ namespace YTPD
             return match.Success ? Uri.UnescapeDataString(match.Groups[1].Value) : "";
         }
 
-        // what YouTube Music shows next to the player for this song; null if it can't be asked or doesn't know the song.
-        // Only the song's ID is sent, without a login or cookies of the user.
-        public static async Task<SongInfo?> FindSongAsync(string videoId)
+        // one request to YouTube Music, the way its own page asks, without a login or cookies of the user; null if there is
+        // no usable answer (no connection, or YouTube changed something)
+        public static async Task<JObject?> AskAsync(string what, JObject body, CancellationToken cancel = default)
         {
-            if (LookupOff || !IsVideoId(videoId)) return null;
-            var body = new JObject
-            {
-                ["videoId"] = videoId,
-                ["context"] = new JObject { ["client"] = new JObject { ["clientName"] = "WEB_REMIX", ["clientVersion"] = ClientVersion, ["hl"] = "en", ["gl"] = "US" } }
-            };
+            body["context"] = new JObject { ["client"] = new JObject { ["clientName"] = "WEB_REMIX", ["clientVersion"] = ClientVersion, ["hl"] = "en", ["gl"] = "US" } };
             try
             {
                 using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(20) };
                 client.DefaultRequestHeaders.Add("User-Agent", UserAgent);
                 client.DefaultRequestHeaders.Add("Cookie", "SOCS=CAI"); // no cookie consent page in the EU, as for the artist page
                 using var content = new StringContent(body.ToString(Formatting.None), Encoding.UTF8, "application/json");
-                using var response = await client.PostAsync("https://music.youtube.com/youtubei/v1/next?prettyPrint=false", content);
+                using var response = await client.PostAsync($"https://music.youtube.com/youtubei/v1/{what}?prettyPrint=false", content, cancel);
                 if (!response.IsSuccessStatusCode) return null;
-                var json = JObject.Parse(await response.Content.ReadAsStringAsync());
+                return JObject.Parse(await response.Content.ReadAsStringAsync(cancel));
+            }
+            catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or JsonException or InvalidOperationException)
+            {
+                return null;
+            }
+        }
 
+        // what YouTube Music shows next to the player for this song; null if it can't be asked or doesn't know the song.
+        // Only the song's ID is sent, without a login or cookies of the user.
+        public static async Task<SongInfo?> FindSongAsync(string videoId)
+        {
+            if (LookupOff || !IsVideoId(videoId)) return null;
+            var json = await AskAsync("next", new JObject { ["videoId"] = videoId });
+            if (json == null) return null; // the caller has another way
+            try
+            {
                 var item = json.SelectTokens("$..playlistPanelVideoRenderer").FirstOrDefault(t => (string?)t["videoId"] == videoId);
                 string title = (string?)item?["title"]?["runs"]?[0]?["text"] ?? "";
                 if (item == null || title.Trim().Length == 0) return null;
@@ -109,9 +119,9 @@ namespace YTPD
                 string duration = (string?)item["lengthText"]?["runs"]?[0]?["text"] ?? "Unknown";
                 return new SongInfo(title.Trim(), artist, album, duration);
             }
-            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException or InvalidOperationException or ArgumentException)
+            catch (Exception ex) when (ex is JsonException or InvalidOperationException or ArgumentException)
             {
-                return null; // no connection, or YouTube changed its answer: the caller has another way
+                return null; // YouTube changed its answer
             }
         }
 

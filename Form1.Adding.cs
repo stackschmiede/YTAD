@@ -57,6 +57,11 @@ namespace YTPD
         {
             if (!CanAdd) return; // the button is off then, but Enter could still get here
             string url = txt_URL.Text.Trim();
+            if (SongList.PathOf(url) is string file)
+            {
+                await AddFromFile(file); // a song list (Form1.Import.cs)
+                return;
+            }
             if (CheckLink(url) is not Uri uri) return; // says what is wrong (Form1.Errors.cs)
             PastedLink link = MusicLinks.Read(uri, url);
 

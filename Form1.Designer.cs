@@ -95,7 +95,7 @@
             txt_URL.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
             txt_URL.Location = new Point(76, 12);
             txt_URL.Name = "txt_URL";
-            txt_URL.PlaceholderText = "Paste a YouTube Music link: artist, album, playlist or song";
+            txt_URL.PlaceholderText = "Paste a YouTube Music link (artist, album, playlist, song) or drop a song list here";
             txt_URL.Size = new Size(640, 28);
             txt_URL.TabIndex = 1;
             txt_URL.TextChanged += txt_URL_TextChanged;

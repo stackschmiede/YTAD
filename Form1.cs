@@ -45,6 +45,7 @@ namespace YTPD
             InitList();
             InitCookies();
             InitErrors();
+            InitImport();
         }
 
         private void Form1_Load(object sender, EventArgs e)
@@ -53,8 +54,10 @@ namespace YTPD
             txt_Dir.Text = Properties.Settings.Default.Directory;
             chk_Cookies.Checked = Properties.Settings.Default.UseCookies;
             UpdateCookieUi();
-            LoadCSVIntoDataGridView();
+            bool loaded = LoadCSVIntoDataGridView();
             RemoveMissingSongs();
+            LoadOpenLists(loaded);
+            UpdateResults();
         }
 
         // called by timer1_Tick (Form1.Errors.cs), which reports what goes wrong in here
@@ -173,7 +176,7 @@ namespace YTPD
                         // yt-dlp puts the unconverted download under the final name at first. If it is stopped there, the song would
                         // count as finished the next time, so it gets its name only when yt-dlp is done.
                         string loading = Path.ChangeExtension(fullpath, ".loading.mp3");
-                        string strargument = $"-o \"{OutputTemplate(loading)}\" -i -t mp3 {JsRuntimeArgs()}{cookieArgs}-- \"{link}\""; // after "--" nothing is an option
+                        string strargument = $"-o \"{OutputTemplate(loading)}\" -i -t mp3 --audio-quality 0 {JsRuntimeArgs()}{cookieArgs}-- \"{link}\""; // after "--" nothing is an option
 
                     // setup process info
                     var processInfo = new ProcessStartInfo
@@ -657,14 +660,16 @@ namespace YTPD
             {
                 isSaving = false;
             }
+            UpdateResults(); // of song lists, see Form1.Import.cs
         }
 
-        private void LoadCSVIntoDataGridView()
+        // false: there is a saved list, but it can't be read
+        private bool LoadCSVIntoDataGridView()
         {
             string filePath = Application.StartupPath + "\\grid.dat";
             dgv_downloads.Rows.Clear();
 
-            if (!System.IO.File.Exists(filePath)) return;
+            if (!System.IO.File.Exists(filePath)) return true;
 
             try
             {
@@ -705,11 +710,13 @@ namespace YTPD
 
                 dgv_downloads.Refresh();
                 Console.WriteLine($"Data loaded from {filePath}");
+                return true;
             }
             catch (Exception ex)
             {
                 WriteError(ex.ToString());
                 Console.WriteLine($"Error loading data: {ex.Message}");
+                return false;
             }
         }
 
@@ -1065,7 +1072,7 @@ namespace YTPD
 
         private void label4_Click(object sender, EventArgs e)
         {
-            MessageBox.Show("Paste the address of an artist, an album, a playlist or a song from music.youtube.com, copied from your browser, and click \"+ Add\".\n\nA window shows what is behind the link: tick whole albums or single songs, then click \"Add to list\". Songs that are in the list already are grayed out.", "YouTube Album Downloader", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            MessageBox.Show("Paste the address of an artist, an album, a playlist or a song from music.youtube.com, copied from your browser, and click \"+ Add\".\n\nA window shows what is behind the link: tick whole albums or single songs, then click \"Add to list\". Songs that are in the list already are grayed out.\n\nA song list made by another program (a .json file): drop it on this window, or paste its path here. The songs are looked for on YouTube Music.", "YouTube Album Downloader", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
 
         private void correctArtistToolStripMenuItem_Click(object sender, EventArgs e)

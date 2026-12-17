@@ -35,6 +35,9 @@
   * a song: the songs of its album, with only this song ticked. A song whose album YouTube Music doesn't name goes into the folder "Singles" of its artist. A song from a YouTube mix adds only this song, not the hundreds of songs of the mix
 
   Songs that are in the list already are grayed out, so nothing is added twice. "Add to list" puts the ticked songs into the list, and "Start" downloads them as before
+* "+ Add" also takes a list of songs made by another program (a `.json` file): drop it on the window or paste its path. The app looks for every song on YouTube Music and shows what it found. Songs with the same title, artist and length are ticked, for the others you decide: listen, tick, or paste another link. The files get the names of your list, and a second file next to the list says what became of every song. See [Adding songs from a list](#adding-songs-from-a-list)
+* MP3s are saved in the best quality (VBR, about 250 kbit/s) instead of about 130 kbit/s. The files are bigger. They can't sound better than what YouTube has, but less of it is lost
+* A title with a "|" no longer breaks the saved list, and artists or albums that end with a dot ("R.E.M.") no longer fail
 * Runs on .NET 10 instead of .NET 8, which gets no more security updates since November 2026. The release ZIP already contains it
 
 ## About
@@ -73,6 +76,27 @@ View a video tutorial here: [https://krehnsolutions.com/ytadtutorial.php](https:
 3. Copy the URL
 4. Paste the URL in YouTube Album Downloader at the top
 5. Click "+ Add", then "Add to list" (all songs are ticked)
+
+### Adding songs from a list
+
+For songs another program is missing, for example your music library. It writes a `.json` file:
+
+```json
+{
+  "format": "ytad-songs",
+  "version": 1,
+  "name": "Missing songs",
+  "songs": [
+    { "id": "42", "artist": "Kevin MacLeod", "title": "Fluidscape", "length": 1822, "album": "Tranquillity 5", "track": 3 },
+    { "id": "43", "artist": "Kevin MacLeod", "title": "Sneaky Snitch", "link": "https://music.youtube.com/watch?v=Pk9vPMurHVo" }
+  ]
+}
+```
+
+* `artist` and `title` are needed. Give the `length` in seconds whenever you know it: without it no song is ticked by itself. `album` and `track` become the folder and the number of the file. With a `link` nothing is looked for
+* `id` can be any text, it comes back in the result
+* Drop the file on the window (or paste its path and click "+ Add"), look through the window and click "Add to list", then "Start"
+* `<name of the list>.result.json` next to it names for every `id` the `status` (`waiting`, `done`, `failed`, `notFound` or `skipped`), the `file` inside `folder`, the `link`, and the `reason` if there is no file. It is updated while the songs are downloaded
 
 ### Downloading single songs
 
