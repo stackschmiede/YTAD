@@ -16,49 +16,17 @@ using Newtonsoft.Json.Linq;
 namespace YTPD.Properties
 {
 
-    public partial class frmArtist : Form
+    // The albums, singles and EPs on the page of an artist at music.youtube.com, read without a login.
+    // (This file held the old "+ Artist" window. It is replaced by the window of "+ Add", frmAdd.cs; the parser stays.)
+    internal static class ArtistPage
     {
-        private string url;
-        private string albumData = "";
-        public frmArtist(string artisturl)
-        {
-            InitializeComponent();
-            Theme.Apply(this);
-            lblArtist.Font = Theme.Title;
-            label1.ForeColor = Theme.Colors.TextMuted;
-            Select.Width = Theme.Px(this, 64);
-            url = artisturl;
-        }
-
-        private void frmArtist_Load(object sender, EventArgs e)
-        {
-            lblArtist.Text = "Loading albums from artist...";
-            GetArtistInfo(url);
-        }
-        // says what went wrong, instead of "Loading..." forever or the .NET crash window
-        private async void GetArtistInfo(string url)
-        {
-            const string hint = "\n\nIt has to be the link of an artist on music.youtube.com (it contains \"/channel/\"). For a single album, use \"+ Album\".";
-            string problem;
-            try
-            {
-                if (await LoadArtist(url) > 0 || IsDisposed) return;
-                problem = url.Trim().Length == 0 ? "Paste the link of an artist first." : "No albums found at this link.";
-            }
-            catch (Exception ex) when (ex is HttpRequestException or InvalidOperationException or UriFormatException or TaskCanceledException)
-            {
-                if (IsDisposed) return;
-                problem = "The albums couldn't be loaded:\n" + ex.Message;
-            }
-            lblArtist.Text = "No albums found";
-            MessageBox.Show(this, problem + hint, "YouTube Album Downloader", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-        }
-        private async Task<int> LoadArtist(string url)
+        // throws HttpRequestException, TaskCanceledException (no answer) or InvalidOperationException; no albums = empty list
+        public static async Task<(string Artist, List<AlbumInfo> Albums)> LoadAsync(string url)
         {
             // only YouTube is asked (and this computer, for tests): what the page answers becomes the list of albums
             if (!Uri.TryCreate(url.Trim(), UriKind.Absolute, out Uri page) || (page.Scheme != Uri.UriSchemeHttps && page.Scheme != Uri.UriSchemeHttp)
-                || !(page.IsLoopback || page.Host == "youtube.com" || page.Host.EndsWith(".youtube.com", StringComparison.OrdinalIgnoreCase))) return 0;
-            using var client = new HttpClient();
+                || !(page.IsLoopback || page.Host == "youtube.com" || page.Host.EndsWith(".youtube.com", StringComparison.OrdinalIgnoreCase))) return ("", new List<AlbumInfo>());
+            using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
             client.DefaultRequestHeaders.Add("User-Agent",
                 "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:109.0) Gecko/20100101 Firefox/119.0");
             // in the EU YouTube redirects to its cookie consent page (no album data) - yt-dlp sets the same cookie
@@ -68,57 +36,13 @@ namespace YTPD.Properties
             client.DefaultRequestHeaders.Add("Accept-Language", "en-US,en;q=0.9");
 
             // Explicitly handle encoding
-            var response = await client.GetAsync(url);
+            var response = await client.GetAsync(page);
             var bytes = await response.Content.ReadAsByteArrayAsync();
             var html = Encoding.UTF8.GetString(bytes);
 
             var parser = new YouTubeMusicParser();
             var albums = parser.ExtractAlbumData(html);
-
-            foreach (var album in albums)
-            {
-                lblArtist.Text = album.ArtistName;
-                dataDisco.Rows.Add(1, album.AlbumName, album.PlaylistUrl);
-            }
-
-            dataDisco.Sort(dataDisco.Columns[1], ListSortDirection.Ascending);  
-            return albums.Count;
-        }
-
-        private void btn_Process_Click(object sender, EventArgs e)
-        {
-            // commit a checkbox that is still being edited
-            dataDisco.EndEdit();
-
-            foreach (DataGridViewRow row in dataDisco.Rows)
-            {
-                if (row.Cells[0].Value == null) continue;
-
-                // the cell starts as 1 (Rows.Add) but holds true/false once the user toggles it
-                if (Convert.ToBoolean(row.Cells[0].Value))
-                {
-                    albumData += row.Cells[2].Value.ToString() + ";";
-                }
-            }
-
-            // save album data (nothing selected: FormClosing stores "END")
-            if (albumData.Length > 0)
-            {
-                Properties.Settings.Default.AlbumData = albumData.Substring(0, albumData.Length - 1);
-                Properties.Settings.Default.Save();
-            }
-
-            this.Visible = false;
-            this.Close();
-        }
-
-        private void frmArtist_FormClosing(object sender, FormClosingEventArgs e)
-        {
-            if(albumData.Length == 0)
-            {
-                Properties.Settings.Default.AlbumData = "END";
-                Properties.Settings.Default.Save();
-            }
+            return (parser.ArtistName, albums);
         }
     }
     public class AlbumInfo
@@ -127,15 +51,22 @@ namespace YTPD.Properties
         public string AlbumName { get; set; }
         public int SongCount { get; set; }
         public string PlaylistUrl { get; set; }
+        public string Kind { get; set; } = "";  // "Album", "Single", "EP" or "" (not known)
+        public string Year { get; set; } = "";
     }
     public class YouTubeMusicParser
     {
+        private static readonly Regex IdPattern = new(@"^[A-Za-z0-9_-]+\z"); // IDs from the page become part of a link for yt-dlp
+
+        public string ArtistName { get; private set; } = "";
+
         public List<AlbumInfo> ExtractAlbumData(string html)
         {
             var albums = new List<AlbumInfo>();
 
             // First, extract the artist name from the page
             string artistName = ExtractArtistNameFromHtml(html);
+            ArtistName = artistName;
 
             // Try multiple regex patterns to catch different YouTube formatting variations
             var patterns = new[]
@@ -261,6 +192,8 @@ namespace YTPD.Properties
                 var tabs = jsonData["contents"]?["singleColumnBrowseResultsRenderer"]?["tabs"];
                 if (tabs == null) return albums;
 
+                // the albums of the top songs come after the carousels: the same album from a carousel knows its kind and year
+                var fromSongs = new List<AlbumInfo>();
                 foreach (var tab in tabs)
                 {
                     var sections = tab["tabRenderer"]?["content"]?["sectionListRenderer"]?["contents"];
@@ -272,9 +205,10 @@ namespace YTPD.Properties
                         albums.AddRange(ExtractFromCarousel(section, artistName));
 
                         // Check for album shelves
-                        albums.AddRange(ExtractFromShelf(section, artistName));
+                        fromSongs.AddRange(ExtractFromShelf(section, artistName));
                     }
                 }
+                albums.AddRange(fromSongs);
             }
             catch (Exception ex)
             {
@@ -293,14 +227,16 @@ namespace YTPD.Properties
 
             // Check if this is actually an albums section
             var headerText = carousel["header"]?["musicCarouselShelfBasicHeaderRenderer"]?["title"]?["runs"]?[0]?["text"]?.ToString()?.ToLower();
-            if (headerText != null && (headerText.Contains("album") || headerText.Contains("release")))
+            // "Albums" and "Singles & EPs"
+            if (headerText != null && (headerText.Contains("album") || headerText.Contains("release") || headerText.Contains("single")))
             {
+                string kind = headerText.Contains("single") ? "Single" : headerText.Contains("album") ? "Album" : "";
                 var contents = carousel["contents"];
                 if (contents != null)
                 {
                     foreach (var item in contents)
                     {
-                        var albumInfo = ExtractAlbumFromTwoRowItem(item["musicTwoRowItemRenderer"], artistName);
+                        var albumInfo = ExtractAlbumFromTwoRowItem(item["musicTwoRowItemRenderer"], artistName, kind);
                         if (albumInfo != null)
                         {
                             albums.Add(albumInfo);
@@ -338,7 +274,7 @@ namespace YTPD.Properties
             return albums;
         }
 
-        private AlbumInfo ExtractAlbumFromTwoRowItem(JToken itemRenderer, string artistName)
+        private AlbumInfo ExtractAlbumFromTwoRowItem(JToken itemRenderer, string artistName, string kind)
         {
             if (itemRenderer == null) return null;
 
@@ -351,7 +287,11 @@ namespace YTPD.Properties
                 // Fix for the issue with the "params" keyword
                 var parameters = navigationEndpoint?["params"]?.ToString();
 
-                if (!string.IsNullOrEmpty(title) && !string.IsNullOrEmpty(browseId))
+                // below the title: "2014" for albums, "Single • 2007" or "EP • 2007" for the others
+                var subtitle = itemRenderer["subtitle"]?["runs"]?.Select(run => run["text"]?.ToString()?.Trim() ?? "").ToList() ?? new List<string>();
+                if (kind == "Single" && subtitle.Contains("EP")) kind = "EP";
+
+                if (!string.IsNullOrEmpty(title) && !string.IsNullOrEmpty(browseId) && IdPattern.IsMatch(browseId))
                 {
                     var playlistId = ExtractPlaylistIdFromParams(parameters);
 
@@ -359,6 +299,8 @@ namespace YTPD.Properties
                     {
                         ArtistName = artistName,
                         AlbumName = title,
+                        Kind = kind,
+                        Year = subtitle.LastOrDefault(text => Regex.IsMatch(text, @"^\d{4}$")) ?? "",
                         SongCount = 0, // Requires separate API call
                         PlaylistUrl = !string.IsNullOrEmpty(playlistId)
                             ? $"https://music.youtube.com/playlist?list={playlistId}"
@@ -420,7 +362,7 @@ namespace YTPD.Properties
                     }
                 }
 
-                if (!string.IsNullOrEmpty(albumName))
+                if (!string.IsNullOrEmpty(albumName) && !string.IsNullOrEmpty(albumBrowseId) && IdPattern.IsMatch(albumBrowseId))
                 {
                     return new AlbumInfo
                     {

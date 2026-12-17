@@ -219,8 +219,8 @@ namespace YTPD
             if (failed.Count == 0)
             {
                 ShowStatus(songs.Count == 0
-                    ? "The list is empty: paste the link of an album above and click \"+ Album\"."
-                    : "Everything is downloaded. Paste the link of the next album above and click \"+ Album\".");
+                    ? "The list is empty: paste a link above and click \"+ Add\"."
+                    : "Everything is downloaded. Paste the next link above and click \"+ Add\".");
                 return;
             }
 
@@ -270,50 +270,44 @@ namespace YTPD
             return failures.TryGetValue(row, out Failure? failure) && failure.Kind is FailKind.Unavailable or FailKind.JsRuntime or FailKind.Disk;
         }
 
-        // "+ Album": says why nothing was added instead of doing nothing
-        private async Task AddAlbum()
+        private const string LinkHint = "It has to be the link of an artist, an album, a playlist or a song on music.youtube.com.";
+
+        // "+ Add": the link, or null after saying what is wrong with it (instead of doing nothing)
+        private Uri? CheckLink(string url)
         {
-            if (!CanAdd) return; // the button is off then, but Enter could still get here
-            string url = txt_URL.Text.Trim();
             if (url.Length == 0)
             {
-                MessageBox.Show(this, "Paste the link of an album first: open the album on music.youtube.com and copy the address from your browser.", AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Information);
-                return;
+                MessageBox.Show(this, "Paste a link first: open an artist, an album, a playlist or a song on music.youtube.com and copy the address from your browser.", AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return null;
             }
             // the link becomes an argument of yt-dlp: a quote would let the rest of it be read as options
             if (url.Contains('"') || !Uri.TryCreate(url, UriKind.Absolute, out Uri? link) || (link.Scheme != Uri.UriSchemeHttps && link.Scheme != Uri.UriSchemeHttp))
             {
-                MessageBox.Show(this, "This doesn't look like a link. It has to start with https:// - copy the address of the album from your browser.", AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
+                MessageBox.Show(this, "This doesn't look like a link. It has to start with https:// - copy the address from your browser.", AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return null;
             }
             if (!File.Exists(YtDlpPath))
             {
                 MessageBox.Show(this, YtDlpMissing, AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Error);
-                return;
+                return null;
             }
+            return link;
+        }
 
-            BeginAdding("Reading the album..."); // bar under the link (Form1.Adding.cs)
-            int added;
-            try
-            {
-                added = await GetAlbumInfo2Async(url);
-            }
-            finally
-            {
-                if (!IsDisposed) EndAdding();
-            }
-            if (IsDisposed) return; // closed in the meantime
-            if (added == 0)
-            {
-                txt_URL.Text = url; // keep it, so it can be corrected
-                string error = YouTubeMusicExtractor.LastError;
-                Failure failure = Classify(error, 1);
-                string why = error.Length == 0 ? "" : "\n\n" + Sentence(failure.Label)
-                    + (failure.Kind != FailKind.Other && failure.Advice.Length > 0 ? "\n" + failure.Advice : "");
-                MessageBox.Show(this, "No songs found at this link." + why
-                    + "\n\nIt has to be the link of an album or a playlist on music.youtube.com. For all albums of an artist, use \"+ Artist\".",
-                    AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning);
-            }
+        // what the errors of yt-dlp mean, and what to do about it; "" if it wrote none
+        private static string Reason(string error)
+        {
+            if (error.Trim().Length == 0) return "";
+            Failure failure = Classify(error, 1);
+            // the advice is written for downloads ("then click Resume"); here nothing was started yet
+            string advice = failure.Advice.Replace("then click \"Resume\"", "then try again");
+            return Sentence(failure.Label) + (failure.Kind != FailKind.Other && advice.Length > 0 ? "\n" + advice : "");
+        }
+
+        private static string NoSongs(string error)
+        {
+            string why = Reason(error);
+            return "No songs found at this link." + (why.Length > 0 ? "\n\n" + why : "") + "\n\n" + LinkHint;
         }
     }
 }

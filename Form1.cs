@@ -57,11 +57,6 @@ namespace YTPD
             RemoveMissingSongs();
         }
 
-        private async void button1_Click(object sender, EventArgs e)
-        {
-            await AddAlbum(); // says why, if nothing was added (see Form1.Errors.cs)
-            //GetAlbumData(txt_URL.Text);
-        }
         // called by timer1_Tick (Form1.Errors.cs), which reports what goes wrong in here
         private async Task DownloadNext()
         {
@@ -831,7 +826,7 @@ namespace YTPD
                 await WaitUntilNotAdding(); // an album being read would break, too (Form1.Adding.cs)
                 if (IsDisposed) return;
                 updatingYtDlp = true;
-                btn_GetAlbum.Enabled = false;
+                btn_Add.Enabled = false;
                 lbl_status.Text = "Updating yt-dlp...";
 
                 await UpdateYtDlp();
@@ -840,7 +835,7 @@ namespace YTPD
                 updatingYtDlp = false;
                 lbl_status.Text = "";
                 btn_Resume.Enabled = true;
-                btn_GetAlbum.Enabled = true;
+                btn_Add.Enabled = true;
             }
 
             RetryFailedIfIdle(); // no song waiting: the failed ones are tried again
@@ -1001,58 +996,12 @@ namespace YTPD
 
         }
 
-        private async void button3_Click_2(object sender, EventArgs e)
-        {
-            Form frm = new frmArtist(txt_URL.Text);
-            frm.Show();
-            btn_GetArtist.Enabled = false;
-
-            while (frm.Visible == true)
-            {
-                Application.DoEvents();
-            }
-
-            // I'm storing the list of albums in settings because I'm an idiot with cross-form functionality
-            string album = Properties.Settings.Default.AlbumData;
-
-            // if the user quit the form or there's nothing to process...
-            if (album == "END" || album.Length == 0)
-            {
-                btn_GetArtist.Enabled = true;
-                return;
-            }
-
-            // "+ Album" may have started while the window was open: one after the other
-            while (!CanAdd && !IsDisposed) await Task.Delay(200);
-            if (IsDisposed) return;
-
-            // one after the other, with a bar under the link (Form1.Adding.cs)
-            await AddArtistAlbums(album.Split(';'));
-        }
-
         private void webView21_NavigationCompleted(object sender, Microsoft.Web.WebView2.Core.CoreWebView2NavigationCompletedEventArgs e)
         {
             // this is the final URL after all redirects
             albumURL = webView21.Source.ToString();
         }
 
-        private async Task<int> GetAlbumInfo2Async(string url)
-        {
-            // get the songs from the HTML
-            var songs = await YouTubeMusicExtractor.ExtractSongsAsync(url, YtDlpPath);
-
-            // add each song to the datagridview
-            foreach (var s in songs)
-            {
-                dgv_downloads.Rows.Add(s.Artist, s.Album, s.Number, s.Name, s.Duration, s.Url, "0", "0", "No");
-            }
-
-            // saves the table
-            SaveDataGridViewToCSV();
-
-            txt_URL.Clear();
-            return songs.Count;
-        }
         private void button1_Click_1(object sender, EventArgs e)
         {
             using (var fileBrowserDialog = new OpenFileDialog())
@@ -1099,7 +1048,7 @@ namespace YTPD
 
         private void label4_Click(object sender, EventArgs e)
         {
-            MessageBox.Show("Enter the full URL copied from your favorite browser of either the album or artist page you wish to download. Then, use the related button to pull all songs from an album or select multiple albums from the artist.", "YouTube Album Downloader", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            MessageBox.Show("Paste the address of an artist, an album, a playlist or a song from music.youtube.com, copied from your browser, and click \"+ Add\".\n\nA window shows what is behind the link: tick whole albums or single songs, then click \"Add to list\". Songs that are in the list already are grayed out.", "YouTube Album Downloader", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
 
         private void correctArtistToolStripMenuItem_Click(object sender, EventArgs e)

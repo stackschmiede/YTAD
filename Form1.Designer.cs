@@ -31,7 +31,7 @@
             components = new System.ComponentModel.Container();
             label1 = new Label();
             txt_URL = new ThemedTextBox();
-            btn_GetAlbum = new ThemedButton();
+            btn_Add = new ThemedButton();
             bar_adding = new ThemedProgressBar();
             card_downloads = new CardPanel();
             dgv_downloads = new ThemedGrid();
@@ -66,7 +66,6 @@
             RestartBadItems = new ToolStripMenuItem();
             lbl_status = new Label();
             timer_count = new System.Windows.Forms.Timer(components);
-            btn_GetArtist = new ThemedButton();
             webView21 = new Microsoft.Web.WebView2.WinForms.WebView2();
             txt_Cookies = new ThemedTextBox();
             label3 = new Label();
@@ -96,31 +95,21 @@
             txt_URL.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
             txt_URL.Location = new Point(76, 12);
             txt_URL.Name = "txt_URL";
-            txt_URL.PlaceholderText = "Paste a YouTube Music album or artist URL";
-            txt_URL.Size = new Size(522, 28);
+            txt_URL.PlaceholderText = "Paste a YouTube Music link: artist, album, playlist or song";
+            txt_URL.Size = new Size(640, 28);
             txt_URL.TabIndex = 1;
             txt_URL.TextChanged += txt_URL_TextChanged;
             //
-            // btn_GetAlbum
+            // btn_Add
             //
-            btn_GetAlbum.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-            btn_GetAlbum.Kind = ButtonKind.Accent;
-            btn_GetAlbum.Location = new Point(604,12);
-            btn_GetAlbum.Name = "btn_GetAlbum";
-            btn_GetAlbum.Size = new Size(112, 28);
-            btn_GetAlbum.TabIndex = 2;
-            btn_GetAlbum.Text = "+ Album";
-            btn_GetAlbum.Click += button1_Click;
-            //
-            // btn_GetArtist
-            //
-            btn_GetArtist.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-            btn_GetArtist.Location = new Point(722,12);
-            btn_GetArtist.Name = "btn_GetArtist";
-            btn_GetArtist.Size = new Size(112, 28);
-            btn_GetArtist.TabIndex = 3;
-            btn_GetArtist.Text = "+ Artist";
-            btn_GetArtist.Click += button3_Click_2;
+            btn_Add.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            btn_Add.Kind = ButtonKind.Accent;
+            btn_Add.Location = new Point(722,12);
+            btn_Add.Name = "btn_Add";
+            btn_Add.Size = new Size(112, 28);
+            btn_Add.TabIndex = 2;
+            btn_Add.Text = "+ Add";
+            btn_Add.Click += btn_Add_Click;
             //
             // btn_URLHelp
             //
@@ -471,7 +460,7 @@
             //
             // Form1
             //
-            AcceptButton = btn_GetAlbum;
+            AcceptButton = btn_Add;
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
             ClientSize = new Size(880, 520);
@@ -483,7 +472,6 @@
             Controls.Add(txt_Cookies);
             Controls.Add(label3);
             Controls.Add(webView21);
-            Controls.Add(btn_GetArtist);
             Controls.Add(lbl_status);
             Controls.Add(btn_Resume);
             Controls.Add(btn_Pause);
@@ -492,7 +480,7 @@
             Controls.Add(txt_Dir);
             Controls.Add(label2);
             Controls.Add(card_downloads);
-            Controls.Add(btn_GetAlbum);
+            Controls.Add(btn_Add);
             Controls.Add(bar_adding);
             Controls.Add(txt_URL);
             Controls.Add(label1);
@@ -513,7 +501,7 @@
 
         private Label label1;
         private ThemedTextBox txt_URL;
-        private ThemedButton btn_GetAlbum;
+        private ThemedButton btn_Add;
         private ThemedProgressBar bar_adding;
         private CardPanel card_downloads;
         private ThemedGrid dgv_downloads;
@@ -533,7 +521,6 @@
         private Label lbl_status;
         private System.Windows.Forms.Timer timer_count;
         private ToolStripMenuItem saveTableToolStripMenuItem;
-        public Button btn_GetArtist;
         private Button button3;
         private Microsoft.Web.WebView2.WinForms.WebView2 webView21;
         private ThemedTextBox txt_Cookies;

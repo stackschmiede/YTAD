@@ -185,10 +185,16 @@ namespace YTPD
 
         public static void DrawCheckBox(Graphics g, Rectangle box, bool isChecked, bool hover, bool enabled, Control c)
         {
+            DrawCheckBox(g, box, isChecked ? CheckState.Checked : CheckState.Unchecked, hover, enabled, c);
+        }
+
+        // Indeterminate = some of what the box stands for is ticked: a dash instead of the tick
+        public static void DrawCheckBox(Graphics g, Rectangle box, CheckState state, bool hover, bool enabled, Control c)
+        {
             var old = g.SmoothingMode;
             g.SmoothingMode = SmoothingMode.AntiAlias;
             float radius = Px(c, 4f);
-            if (isChecked)
+            if (state != CheckState.Unchecked)
             {
                 Color fill = !enabled ? Colors.TextDisabled : hover ? Colors.AccentHover : Colors.Accent;
                 FillRound(g, box, radius, fill);
@@ -198,12 +204,20 @@ namespace YTPD
                     EndCap = LineCap.Round,
                     LineJoin = LineJoin.Round
                 };
-                g.DrawLines(pen, new[]
+                if (state == CheckState.Indeterminate)
                 {
-                    new PointF(box.X + box.Width * 0.27f, box.Y + box.Height * 0.52f),
-                    new PointF(box.X + box.Width * 0.43f, box.Y + box.Height * 0.68f),
-                    new PointF(box.X + box.Width * 0.74f, box.Y + box.Height * 0.34f)
-                });
+                    float y = box.Y + box.Height * 0.5f;
+                    g.DrawLine(pen, box.X + box.Width * 0.28f, y, box.X + box.Width * 0.72f, y);
+                }
+                else
+                {
+                    g.DrawLines(pen, new[]
+                    {
+                        new PointF(box.X + box.Width * 0.27f, box.Y + box.Height * 0.52f),
+                        new PointF(box.X + box.Width * 0.43f, box.Y + box.Height * 0.68f),
+                        new PointF(box.X + box.Width * 0.74f, box.Y + box.Height * 0.34f)
+                    });
+                }
             }
             else
             {

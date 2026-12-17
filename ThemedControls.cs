@@ -97,6 +97,7 @@ namespace YTPD
         protected override void OnGotFocus(EventArgs e) { Invalidate(); base.OnGotFocus(e); }
         protected override void OnLostFocus(EventArgs e) { Invalidate(); base.OnLostFocus(e); }
         protected override void OnCheckedChanged(EventArgs e) { Invalidate(); base.OnCheckedChanged(e); }
+        protected override void OnCheckStateChanged(EventArgs e) { Invalidate(); base.OnCheckStateChanged(e); } // ticked <-> partly ticked
         protected override void OnChangeUICues(UICuesEventArgs e) { Invalidate(); base.OnChangeUICues(e); }
         protected override void OnHandleCreated(EventArgs e) { base.OnHandleCreated(e); _ = ShowFocusCues; } // see ThemedButton
 
@@ -109,7 +110,7 @@ namespace YTPD
             int size = Theme.Px(this, 20);
             int left = Theme.Px(this, 6);
             var box = new Rectangle(left, (Height - size) / 2, size, size);
-            Theme.DrawCheckBox(g, box, Checked, hover, Enabled, this);
+            Theme.DrawCheckBox(g, box, CheckState, hover, Enabled, this);
 
             var textBounds = new Rectangle(box.Right + Theme.Px(this, 8), 0, Math.Max(0, Width - box.Right - Theme.Px(this, 8)), Height);
             TextRenderer.DrawText(g, Text, Font, textBounds, Enabled ? c.Text : c.TextDisabled,
@@ -379,11 +380,16 @@ namespace YTPD
         [Browsable(false)]
         public int HoverRow => hoverRow;
 
+        // false for a row whose check box can't be ticked: it is drawn grayed out
+        [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+        public Predicate<int>? CheckEnabled { get; set; }
+
         protected override void OnHandleCreated(EventArgs e)
         {
             base.OnHandleCreated(e);
             // pixel sizes after the window scaling, they don't grow with it by themselves
             RowTemplate.Height = Theme.Px(this, 30);
+            foreach (DataGridViewRow row in Rows) row.Height = RowTemplate.Height; // rows added before the window was shown
             ColumnHeadersHeight = Theme.Px(this, 32);
             var pad = new Padding(Theme.Px(this, 8), 0, Theme.Px(this, 8), 0);
             DefaultCellStyle.Padding = pad;
@@ -459,8 +465,8 @@ namespace YTPD
                 {
                     int size = Theme.Px(this, 20);
                     var box = new Rectangle(e.CellBounds.X + (e.CellBounds.Width - size) / 2, e.CellBounds.Y + (e.CellBounds.Height - size) / 2, size, size);
-                    bool isChecked = e.FormattedValue is true || e.FormattedValue is CheckState state && state != CheckState.Unchecked;
-                    Theme.DrawCheckBox(g, box, isChecked, false, true, this);
+                    CheckState state = e.FormattedValue switch { CheckState s => s, true => CheckState.Checked, _ => CheckState.Unchecked };
+                    Theme.DrawCheckBox(g, box, state, false, CheckEnabled?.Invoke(e.RowIndex) ?? true, this);
                 }
                 e.Handled = true;
                 return;
