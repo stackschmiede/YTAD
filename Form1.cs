@@ -158,6 +158,7 @@ namespace YTPD
                         if (System.IO.File.Exists(fullpath))
                         {
                             row.Cells["DL"].Value = "100";
+                            timer_tag_Tick(this, EventArgs.Empty);
                             break;
                         }
 
@@ -297,6 +298,10 @@ namespace YTPD
                     //        isConverting = false;
                     //    }
                     //}
+
+                    // Tag it right away, not with the next round of the timer: a pause (by the user or after an error) stops the
+                    // timer, and the song would stay without tags and count as unfinished until the next "Resume".
+                    TagSongs();
 
                     // saving is good
                     SaveDataGridViewToCSV();
@@ -453,7 +458,7 @@ namespace YTPD
             }
 
             // don't wait for the timer: the last song has to be tagged before we call it finished
-            timer_tag_Tick(this, EventArgs.Empty);
+            TagSongs();
             SaveDataGridViewToCSV();
 
             var failed = songs.Where(IsFailed).ToList();
@@ -514,6 +519,14 @@ namespace YTPD
 
         private void timer_tag_Tick(object sender, EventArgs e)
         {
+            if (TagSongs()) SaveDataGridViewToCSV();
+        }
+
+        // true: at least one song got its tags, so there is something to save
+        private bool TagSongs()
+        {
+            bool tagged = false;
+
             // prepare variables
             string[] artist;
             string album = "";
@@ -525,7 +538,7 @@ namespace YTPD
             // this will go ahead and tag each mp3 file so mp3 players will be able to identify the artist/album/song info
             foreach (DataGridViewRow row in dgv_downloads.Rows)
             {
-                if (row.Cells[0].Value == null || row.Cells[0].Value == "") return;
+                if (row.Cells[0].Value == null || row.Cells[0].Value == "") return tagged;
 
                 Int16 dlpercent = Convert.ToInt16(row.Cells["DL"].Value);
                 if (dlpercent == 100 && row.Cells["Tagged"].Value.ToString() == "0")
@@ -607,12 +620,15 @@ namespace YTPD
                     // store the tagged status
                     row.Cells["Tagged"].Value = "1";
                     row.Cells["Converted"].Value = "Yes";
+                    tagged = true;
                 }
                 else if (dlpercent == 100 && row.Cells["Tagged"].Value.ToString() == "1") // if it's already tagged, then ensure the full conversion is done
                 {
                     row.Cells["Converted"].Value = "Yes";
                 }
             }
+
+            return tagged;
         }
 
         // false: it can't be written
