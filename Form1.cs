@@ -133,17 +133,8 @@ namespace YTPD
                     row.Cells["DL"].Value = "1";
                     currentRun.Add(row);
 
-                    // create artist directory
-                    if (!Directory.Exists(txt_Dir.Text + "\\" + artist))
-                    {
-                        Directory.CreateDirectory(txt_Dir.Text + "\\" + GetValidFilename(artist));
-                    }
-
-                    // create album directory
-                    if (!Directory.Exists(txt_Dir.Text + "\\" + artist + "\\" + album))
-                    {
-                        Directory.CreateDirectory(txt_Dir.Text + "\\" + GetValidFilename(artist) + "\\" + GetValidFilename(album));
-                    }
+                    // create artist and album directory (does nothing if they are there)
+                    Directory.CreateDirectory(txt_Dir.Text + "\\" + GetValidFolder(artist) + "\\" + GetValidFolder(album));
 
                     // show the row being used (its color comes from the state, see Form1.Ui.cs)
                     dgv_downloads.FirstDisplayedScrollingRowIndex = row.Index;
@@ -179,7 +170,8 @@ namespace YTPD
                         }
                         string cookieArgs = CookieArgs(row, out string? browser);
                         bool cookieFile = cookieArgs.StartsWith("--cookies ");
-                        string strargument = $"-o \"{fullpath}\" -i -t mp3 {JsRuntimeArgs()}{cookieArgs}-- \"{link}\""; // after "--" nothing is an option
+                        // in a file name for yt-dlp "%" starts a placeholder, "%%" is the character itself
+                        string strargument = $"-o \"{fullpath.Replace("%", "%%")}\" -i -t mp3 {JsRuntimeArgs()}{cookieArgs}-- \"{link}\""; // after "--" nothing is an option
 
                     // setup process info
                     var processInfo = new ProcessStartInfo
@@ -636,14 +628,14 @@ namespace YTPD
                         if (i < dgv_downloads.Columns.Count - 1)
                             streamWriter.Write("|");
                     }
-                    streamWriter.WriteLine();
+                    streamWriter.WriteLine(EscapedMark); // the cells are written with EscapeCell
 
                     // Write data
                     for (int i = 0; i < dgv_downloads.Rows.Count; i++)
                     {
                         for (int j = 0; j < dgv_downloads.Columns.Count; j++)
                         {
-                            streamWriter.Write(dgv_downloads.Rows[i].Cells[j].Value);
+                            streamWriter.Write(EscapeCell(dgv_downloads.Rows[i].Cells[j].Value?.ToString() ?? ""));
                             if (j < dgv_downloads.Columns.Count - 1)
                                 streamWriter.Write("|");
                         }
@@ -676,6 +668,8 @@ namespace YTPD
                 // Read all lines from the CSV file
                 string[] lines = System.IO.File.ReadAllLines(filePath, Encoding.UTF8);
 
+                bool escaped = lines.Length > 0 && lines[0].EndsWith(EscapedMark, StringComparison.Ordinal); // not if an older version saved it
+
                 // Add rows to the DataGridView
                 for (int i = 1; i < lines.Length; i++)
                 {
@@ -688,9 +682,9 @@ namespace YTPD
                     int rowIndex = dgv_downloads.Rows.Add();
 
                     // Set cell values for the row
-                    for (int j = 0; j < values.Length; j++)
+                    for (int j = 0; j < Math.Min(values.Length, dgv_downloads.Columns.Count); j++)
                     {
-                        dgv_downloads.Rows[rowIndex].Cells[j].Value = values[j];
+                        dgv_downloads.Rows[rowIndex].Cells[j].Value = escaped ? UnescapeCell(values[j]) : values[j];
                     }
 
                     // if the DLPercent is not 100 or 0, then restart the download
@@ -795,6 +789,17 @@ namespace YTPD
             // Remove invalid characters entirely
             string validFilename = new string(inputFilename.Where(c => !invalidChars.Contains(c)).ToArray());
             return validFilename;
+        }
+
+        // The name of an artist or album as a folder. Windows drops dots and spaces at the end of a folder name, but yt-dlp
+        // replaces them ("R.E.M." -> "R.E.M#"), and the song would be missing where the app looks for it. Without them ".." is
+        // no way out of the download folder either.
+        private string GetValidFolder(string name)
+        {
+            string folder = GetValidFilename(name).TrimEnd('.', ' ');
+            if (folder.Length == 0) return name.Length == 0 ? "" : "_";
+            // names of devices, also with an extension: no folder can have them
+            return Regex.IsMatch(folder, @"^(CON|PRN|AUX|NUL|COM\d|LPT\d)(\.|$)", RegexOptions.IgnoreCase) ? "_" + folder : folder;
         }
 
         private void btn_Pause_Click(object sender, EventArgs e)

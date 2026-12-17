@@ -1,3 +1,5 @@
+using System.Text.RegularExpressions;
+
 namespace YTPD
 {
     // Tidying up the list: "Clear finished" and songs whose file is gone from the download folder.
@@ -27,7 +29,21 @@ namespace YTPD
         // where a song is downloaded to; the download, the tagging and the check for missing files must agree on it
         private string SongPath(string artist, string album, string songnum, string song)
         {
-            return Path.Combine(txt_Dir.Text + "\\" + GetValidFilename(artist) + "\\" + GetValidFilename(album), songnum + " - " + GetValidFilename(song) + ".mp3");
+            return Path.Combine(txt_Dir.Text + "\\" + GetValidFolder(artist) + "\\" + GetValidFolder(album), songnum + " - " + GetValidFilename(song) + ".mp3");
+        }
+
+        // grid.dat has one line per song with "|" between the cells, so a "|" or a line break in a title is written as "\p", "\n"
+        // or "\r" and a "\" as "\\". The mark at the end of the first line says that the cells are written that way.
+        private const string EscapedMark = "|\\";
+
+        private static string EscapeCell(string value)
+        {
+            return value.Replace("\\", "\\\\").Replace("|", "\\p").Replace("\r", "\\r").Replace("\n", "\\n");
+        }
+
+        private static string UnescapeCell(string value)
+        {
+            return Regex.Replace(value, @"\\(.)", match => match.Groups[1].Value switch { "p" => "|", "r" => "\r", "n" => "\n", var other => other });
         }
 
         // removes the matching songs from the list (the files stay) and saves the list if anything changed
