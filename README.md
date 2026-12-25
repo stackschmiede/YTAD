@@ -96,6 +96,7 @@ For songs another program is missing, for example your music library. It writes 
 ```
 
 * `artist` and `title` are needed. Give the `length` in seconds whenever you know it: without it no song is ticked by itself. `album` and `track` become the folder and the number of the file. With a `link` nothing is looked for
+* A song is ticked by itself if title, artist and length fit. If YouTube Music names one more artist and the album is another one, it is only suggested ("Check: artist"): often it is a new recording with a guest
 * `id` can be any text, it comes back in the result
 * Drop the file anywhere on the window or click "Load list", look through the window and click "Add to list", then "Start"
 * You can load the same list again later: what is downloaded is grayed out, and the songs you didn't tick are suggested again, even if YouTube Music doesn't find them this time
