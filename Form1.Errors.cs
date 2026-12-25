@@ -4,6 +4,7 @@ namespace YTPD
 {
     // Telling the user what went wrong. A failed song keeps its reason (tooltip, message at the end). What would
     // make song after song fail (no ffmpeg, no connection, YouTube refusing ...) pauses the list and says so.
+    // Songs that just aren't there don't: however many they are, one message at the end names them.
     // Only yt-dlp's error output is read, and only for known words: it is shown, never acted on in any other way.
     public partial class Form1
     {
@@ -22,6 +23,7 @@ namespace YTPD
         private readonly Dictionary<DataGridViewRow, Failure> failures = new(); // why a song is "Failed", known until the app is closed
         private FailKind streakKind;
         private int failStreak;
+        private readonly HashSet<FailKind> accepted = new(); // the user was told that these fail and went on: not again before the end
 
         private void InitErrors()
         {
@@ -115,12 +117,14 @@ namespace YTPD
                     "YouTube is turning the downloads away. That usually passes: wait a while (an hour or more), then click \"Resume\"."
                     + (HasJsRuntime() ? "" : " Installing Deno (deno.com) or Node.js helps, too: yt-dlp then gets the songs the way YouTube expects it."));
 
-            if (Has("unavailable", "Private video", "not available in your country"))
+            // "HTTP Error 503: Service Unavailable" is YouTube itself, not the song
+            if (Has("unavailable", "Private video", "not available in your country") && !Has("HTTP Error 5"))
                 return new(FailKind.Unavailable, "not available on YouTube", "");
 
             // unknown: yt-dlp's own words, without its prefixes and its advice for the command line
             string last = verdict.Split('\n').LastOrDefault() ?? "";
             last = Regex.Replace(last, @"^ERROR:\s*(\[[^\]]+\]\s+\S+:\s+)?", "");
+            last = Regex.Replace(last, @"\s*\(caused by .*", ""); // says the same once more, in Python
             int sentence = last.IndexOf(". ", StringComparison.Ordinal);
             if (sentence > 0) last = last[..sentence];
             last = last.TrimEnd('.', ' ');
@@ -154,6 +158,10 @@ namespace YTPD
                 case FailKind.RateLimit:
                     StopDownloads(Sentence(failure.Label), failure.Advice);
                     return;
+
+                case FailKind.Unavailable:
+                    failStreak = 0; // YouTube answered, so the next songs may be fine
+                    return;
             }
 
             failStreak = failure.Kind == streakKind ? failStreak + 1 : 1;
@@ -162,8 +170,11 @@ namespace YTPD
 
             // the failed songs stay failed: "Resume" goes on with the next ones, so a song that always fails can't hold up the list
             failStreak = 0;
-            StopDownloads($"{maxFailStreak} songs in a row failed: {failure.Label}.", failure.Advice.Length > 0 ? failure.Advice
-                : "If these songs do exist, YouTube may be turning the downloads away for a while: wait an hour or more, then click \"Resume\".");
+            // these can be about the songs after all. Without a connection or when YouTube refuses, going on is no use, a second time neither
+            bool once = failure.Kind is FailKind.Other or FailKind.JsRuntime;
+            if (once && !accepted.Add(failure.Kind)) return;
+            StopDownloads($"{maxFailStreak} songs in a row failed: {failure.Label}.", failure.Advice
+                + (once ? "\n\n\"Resume\" goes on with the other songs. If more of them fail like this, one message at the end names them all." : ""));
         }
 
         // yt-dlp could not even be started
@@ -256,11 +267,13 @@ namespace YTPD
         }
 
         // what to do about the failed songs, each advice once (signing in has its own text)
-        private string FailureAdvice(IEnumerable<DataGridViewRow> failed)
+        private string FailureAdvice(List<DataGridViewRow> failed)
         {
             var advice = failed.Select(row => failures.TryGetValue(row, out Failure? failure) ? failure : null)
                 .Where(failure => failure != null && failure.Kind != FailKind.SignIn && failure.Kind != FailKind.Other && failure.Advice.Length > 0)
                 .Select(failure => failure!.Advice).Distinct().ToList();
+            if (failed.Count(row => failures.TryGetValue(row, out Failure? failure) && failure.Kind == FailKind.Unavailable) >= maxFailStreak)
+                advice.Add("If the songs that are \"not available\" do exist, YouTube may be turning the downloads away for a while: wait an hour or more before you try again.");
             return advice.Count > 0 ? "\n\n" + string.Join("\n\n", advice) : "";
         }
 
