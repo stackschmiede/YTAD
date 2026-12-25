@@ -477,6 +477,7 @@ namespace YTPD
             var browsers = FindBrowsers();
             bool offerLogin = needCookies.Count > 0 && !chk_Cookies.Checked && CookieFile() == null && !CookieFileMissing() && browsers.Count > 0;
             currentRun.Clear();
+            accepted.Clear();
             ageRestricted.Clear();
             ResetSignIn();
             retryRound = 0;
