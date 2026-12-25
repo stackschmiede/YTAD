@@ -17,7 +17,8 @@ namespace YTPD
     internal sealed record SongMatch(MatchKind Kind, FoundSong? Song, string Reason);
 
     // Looks for a wanted song (SongList.cs) on YouTube Music: the same title, artist and length, better from the same album.
-    // The length alone means little and the title alone even less, so only a song that has all three is Exact.
+    // The length alone means little and the title alone even less, so only a song that has all three is Exact. With one more
+    // artist it is another recording most of the time ("Demo (Letzter Tag)" of 2002 and the one with LEA), unless the album is the same.
     internal static class SongSearch
     {
         private const int Close = 3;  // seconds: the same recording
@@ -118,7 +119,8 @@ namespace YTPD
                 .Where(hit => hit.Title != TitleFit.No && hit.Off <= Far && !IsOtherKind(wanted, hit.Song) && (names.Count == 0 || HasArtist(names, hit.Song)))
                 .ToList();
 
-            var exact = fitting.Where(hit => !hit.Song.Video && hit.Title == TitleFit.Same && hit.Off <= Close && wanted.Length > 0 && names.Count > 0)
+            var exact = fitting.Where(hit => !hit.Song.Video && hit.Title == TitleFit.Same && hit.Off <= Close && wanted.Length > 0 && names.Count > 0
+                    && (SameAlbum(wanted.Album, hit.Song.Album) || !HasOthers(wanted, hit.Song)))
                 .OrderByDescending(hit => SameAlbum(wanted.Album, hit.Song.Album))
                 .ThenByDescending(hit => hit.Song.Explicit) // a clean version has the same title and length
                 .ThenBy(hit => hit.Off).ToList();
@@ -132,7 +134,7 @@ namespace YTPD
             var best = check[0];
             string reason = best.Song.Video ? "video" : best.Title == TitleFit.Version ? "version" : best.Title == TitleFit.Similar ? "title" : "";
             if (best.Off > Close) reason += (reason.Length > 0 ? ", " : "") + "length";
-            if (reason.Length == 0) reason = wanted.Length == 0 ? "no length" : "artist"; // not given in the list, or "Various Artists"
+            if (reason.Length == 0) reason = wanted.Length == 0 ? "no length" : "artist"; // no length in the list; "Various Artists" there, or one more artist here
             return new SongMatch(MatchKind.Check, best.Song, reason);
         }
 
@@ -188,10 +190,25 @@ namespace YTPD
         // "Kool Savas & Azad" -> koolsavas, azad. None for "Various Artists": then nobody can tell
         private static List<List<string>> Names(string artist)
         {
-            var names = Between.Split(artist).Append(artist).Select(Words)
+            return Joined(artist) is "variousartists" or "various" or "unknownartist" ? new() : Cleaned(Between.Split(artist).Append(artist));
+        }
+
+        private static List<List<string>> Cleaned(IEnumerable<string> names)
+        {
+            return names.Select(Words)
                 .Select(words => words.Count > 1 && words[0] == "the" ? words.Skip(1).ToList() : words)
                 .Where(words => string.Concat(words).Length > 1).ToList();
-            return Joined(artist) is "variousartists" or "various" or "unknownartist" ? new() : names;
+        }
+
+        private static readonly Regex GuestNames = new(@"(?:(?<!\w)(?:feat|ft|featuring)(?!\w)|[\(\[]\s*with(?!\w))\.?([^\(\)\[\]]*)", RegexOptions.IgnoreCase);
+
+        // somebody the list doesn't name, neither as artist nor in the title: "Herbert Grönemeyer & LEA", "Demo (feat. LEA)"
+        private static bool HasOthers(WantedSong wanted, FoundSong song)
+        {
+            var named = Names(wanted.Artist).Select(name => string.Concat(name)).ToHashSet();
+            List<string> artist = Words(wanted.Artist), title = Words(wanted.Title);
+            var guests = GuestNames.Matches(song.Title).SelectMany(match => Between.Split(match.Groups[1].Value));
+            return Cleaned(Between.Split(song.Artist).Concat(guests)).Any(name => !named.Contains(string.Concat(name)) && !Contains(artist, name) && !Contains(title, name));
         }
 
         private static bool HasArtist(List<List<string>> names, FoundSong song)
