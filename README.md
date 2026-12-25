@@ -26,6 +26,7 @@
 * "Start" (after a pause: "Resume") also takes the failed songs again when no other song is waiting. Before, it did nothing in that case, and you had to find "Restart Broken Downloads" in the right-click menu
 * The app tells you what went wrong. The message at the end names the reason for every failed song (not available on YouTube, refused by YouTube, no connection ...), and a click on a failed song shows it in the status bar. If something would make song after song fail (ffmpeg or yt-dlp.exe missing, no internet connection, three songs in a row failing the same way), the list pauses with a message that says what to do
 * A song that is not available on YouTube no longer pauses the whole list. It is named in the message at the end
+* A song gets its tags (title, artist, album) as soon as its download is done. Before, a pause right after a download left the finished song without tags and on "Converting" until you clicked "Resume"
 * "+ Add" says why nothing was added (no link, a link without songs, no connection) instead of doing nothing
 * While "+ Add" reads a link or adds songs, a thin bar under the link shows that it is working. Albums of an artist are read one after the other ("Reading album 2 of 5..."), so their songs come in album by album, and the message at the end comes when all of them are in the list. Before, the songs popped up in any order after the message
 * The button says "Start" when nothing was started yet, and "Resume" only after the downloads were paused
